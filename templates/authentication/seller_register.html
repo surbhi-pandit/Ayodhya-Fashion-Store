@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Become a Seller | Ayodhya Fashion Store{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 48px 24px 72px; max-width: 680px;">
+  <div class="panel-card">
+    <div class="pill-group" style="margin-bottom: 18px;">
+      <a href="{% url 'store:register' %}" class="filter-pill">Customer Account</a>
+      <a href="{% url 'store:seller_register' %}" class="filter-pill is-active">Seller Account</a>
+    </div>
+
+    <span class="eyebrow">Multi-Vendor Marketplace</span>
+    <h1 class="display-title" style="font-size: 36px; margin: 8px 0 10px;">Register Your Seller Store</h1>
+    <p style="font-size: 14px; color: var(--ink-secondary); margin: 0 0 22px;">
+      Your seller application starts in <strong>Pending Approval</strong> status. Once an administrator approves your store, you can publish products and manage orders.
+    </p>
+
+    <form method="post" class="form-grid">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="flash-msg error form-field full">{{ form.non_field_errors|join:", " }}</div>
+      {% endif %}
+      {% for field in form %}
+        <div class="form-field {% if field.name in 'store_description business_address' %}full{% endif %}">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}<span class="field-error">{{ field.errors|join:", " }}</span>{% endif %}
+        </div>
+      {% endfor %}
+      <div class="form-field full">
+        <button type="submit" class="btn btn-primary" style="margin-top: 8px;">Submit Seller Application</button>
+      </div>
+    </form>
+
+    <p style="font-size: 13px; color: var(--ink-secondary); text-align: center; margin: 18px 0 0;">
+      Already registered? <a href="{% url 'store:login' %}" style="color: var(--accent); font-weight: 600;">Sign in</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

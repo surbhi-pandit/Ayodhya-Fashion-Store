@@ -1,0 +1,320 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ product.name }} | Ayodhya Fashion{% endblock %}
+
+{% block content %}
+<div class="container">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="{% url 'store:home' %}">Home</a>
+    <span>/</span>
+    <a href="{{ product.category.get_absolute_url }}">{{ product.category.name }}</a>
+    {% if product.brand %}
+      <span>/</span>
+      <a href="{{ product.brand.get_absolute_url }}">{{ product.brand.name }}</a>
+    {% endif %}
+    <span>/</span>
+    <span style="color: var(--ink-primary);">{{ product.name }}</span>
+  </nav>
+
+  <section class="detail-grid">
+    <div>
+      <div class="detail-gallery detail-gallery-zoom" id="zoom-box" title="Click to enlarge">
+        <img id="main-product-img" src="{{ product.main_image_url }}" alt="{{ product.name }}">
+        <button type="button" id="open-lightbox-btn" class="gallery-expand-btn" aria-label="Enlarge product image">&#x26F6;</button>
+      </div>
+      {% if gallery %}
+        <div class="thumb-strip" role="list" aria-label="Product gallery thumbnails">
+          {% for img in gallery %}
+            <button type="button" class="thumb-btn {% if forloop.first %}is-active{% endif %}" data-src="{{ img.image_url }}" data-alt="{{ img.alt_text|default:product.name }}" data-index="{{ forloop.counter0 }}">
+              <img src="{{ img.thumbnail_url }}" alt="{{ img.alt_text|default:product.name }}" loading="lazy">
+            </button>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="detail-info">
+      <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <span class="eyebrow">{{ product.brand.name|default:product.category.name }}</span>
+        {% if product.badge %}
+          <span class="status-pill">{{ product.badge }}</span>
+        {% endif %}
+        {% if product.is_demo_data %}
+          <span class="payment-tag">Demo Sample Listing</span>
+        {% endif %}
+      </div>
+
+      <h1>{{ product.name }}</h1>
+      <p style="font-size: 16px; color: var(--ink-secondary); margin: 0;">{{ product.subtitle }}</p>
+
+      <div style="display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 13px;">
+        <span class="status-pill paid">&#9733; {{ product.average_rating }} / 5</span>
+        <span style="color: var(--ink-muted);">{{ product.review_count }} review{{ product.review_count|pluralize }}</span>
+        <span>&middot;</span>
+        {% if product.is_in_stock %}
+          <span class="stock-pill">In stock ({{ product.stock }} available)</span>
+        {% else %}
+          <span class="stock-pill out">Out of stock</span>
+        {% endif %}
+      </div>
+
+      <div class="detail-price">
+        <span>₹{{ product.price }}</span>
+        {% if product.compare_at_price %}
+          <span class="price-compare" style="font-size: 17px;">₹{{ product.compare_at_price }}</span>
+          <span class="discount-chip">{{ product.discount_percent }}% OFF</span>
+        {% endif %}
+      </div>
+
+      <p style="color: var(--ink-secondary); margin: 0 0 18px;">{{ product.description }}</p>
+
+      {% if variants %}
+        <div style="margin-bottom: 18px;">
+          <span style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-muted);">Available Variants:</span>
+          <div class="variant-chips" id="variant-selector">
+            {% for v in variants %}
+              <button type="button" class="variant-chip {% if forloop.first %}is-active{% endif %}">
+                <span class="swatch-dot" style="background: {{ v.color_hex }};"></span>
+                <span>{{ v.color_name }} {% if v.size_or_storage %}&middot; {{ v.size_or_storage }}{% endif %}</span>
+              </button>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+
+      <form action="{% url 'store:cart_add' product.id %}" method="post" class="js-cart-form qty-add-row">
+        {% csrf_token %}
+        <div class="qty-stepper">
+          <button type="button" data-step="-1" aria-label="Decrease quantity">-</button>
+          <input type="number" name="quantity" value="1" min="1" max="{{ product.stock|default:1 }}" aria-label="Quantity">
+          <button type="button" data-step="1" aria-label="Increase quantity">+</button>
+        </div>
+        <button type="submit" class="btn btn-primary" style="flex: 1;" {% if not product.is_in_stock %}disabled{% endif %}>
+          {% if product.is_in_stock %}Add to Cart &mdash; ₹{{ product.price }}{% else %}Out of Stock{% endif %}
+        </button>
+        <button type="button" class="wishlist-btn {% if product.id in wishlist_ids %}is-saved{% endif %}" data-product-id="{{ product.id }}" style="position: static; width: 46px; height: 46px;" aria-label="Save to wishlist">
+          {% if product.id in wishlist_ids %}&#9829;{% else %}&#9825;{% endif %}
+        </button>
+      </form>
+
+      <!-- Indian PIN Code Delivery Availability Checker -->
+      <div class="panel-card" style="padding: 16px; margin-bottom: 18px; background: var(--bg-stone);">
+        <strong style="display: block; font-size: 13px; margin-bottom: 8px;">&#128205; Check Delivery Availability (India PIN Code)</strong>
+        <form id="pincode-check-form" style="display: flex; gap: 8px;">
+          <input type="text" id="pincode-input" value="{{ delivery_pincode }}" maxlength="6" placeholder="Enter 6-digit PIN" class="text-input" style="flex: 1; padding: 8px 12px;">
+          <button type="submit" class="btn btn-outline btn-sm">Check</button>
+        </form>
+        <p id="pincode-status-msg" style="margin: 8px 0 0; font-size: 12px; color: var(--olive); font-weight: 600;">
+          {% if pincode_info.ok %}{{ pincode_info.message }}{% endif %}
+        </p>
+      </div>
+
+      <!-- Warranty, Return & Specifications -->
+      <div class="spec-card">
+        <div class="spec-row"><span>SKU</span><strong>{{ product.sku }}</strong></div>
+        <div class="spec-row"><span>Warranty</span><strong>{{ product.warranty_info }}</strong></div>
+        <div class="spec-row"><span>Returns &amp; Replacement</span><strong>{{ product.return_policy }}</strong></div>
+        {% for key, val in product.specifications.items %}
+          <div class="spec-row"><span>{{ key }}</span><strong>{{ val }}</strong></div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <section class="reviews-section">
+    <div class="reviews-layout">
+      <div>
+        <span class="eyebrow">Customer Impressions</span>
+        <h2 class="section-title" style="margin-bottom: 20px;">Reviews ({{ reviews.count }})</h2>
+        {% if reviews %}
+          {% for review in reviews %}
+            <article class="review-card">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <strong>{{ review.author_name }}</strong>
+                <span class="review-stars">
+                  {% for _ in "12345"|make_list %}
+                    {% if forloop.counter <= review.rating %}&#9733;{% else %}&#9734;{% endif %}
+                  {% endfor %}
+                </span>
+              </div>
+              <p style="margin: 0; color: var(--ink-secondary); font-size: 14px;">{{ review.comment }}</p>
+              <span style="display: block; margin-top: 8px; font-size: 12px; color: var(--ink-muted);">{{ review.created_at|date:"M d, Y" }}</span>
+            </article>
+          {% endfor %}
+        {% else %}
+          <div class="panel-card">
+            <p style="margin: 0; color: var(--ink-secondary);">No reviews yet. Be the first to review {{ product.name }}.</p>
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="panel-card">
+        <span class="eyebrow">Leave a Review</span>
+        <h3 style="font-family: var(--font-serif); font-size: 26px; margin: 6px 0 18px;">Share your feedback</h3>
+        <form method="post" style="display: grid; gap: 14px;">
+          {% csrf_token %}
+          {% for field in review_form %}
+            <div class="form-field">
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}<span class="field-error">{{ field.errors|join:", " }}</span>{% endif %}
+            </div>
+          {% endfor %}
+          <button type="submit" class="btn btn-primary">Publish Review</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  {% if ai_related %}
+    <section class="section-block" style="border-top: 1px solid var(--border);">
+      <div class="section-heading">
+        <div>
+          <span class="ai-pill">&#10024; Frequently Bought Together &amp; Related</span>
+          <h2 class="section-title" style="margin-top: 8px;">AI smart pairings &amp; related products</h2>
+        </div>
+        <a href="{% url 'store:ai_finder' %}" class="btn btn-outline btn-sm">Open AI Finder</a>
+      </div>
+      <div class="product-grid">
+        {% for rec in ai_related %}
+          <div>
+            {% include "store/_product_card.html" with product=rec.product %}
+            <div class="ai-reason-bar">
+              <span>{{ rec.reason }}</span>
+              <strong style="color: var(--accent);">{{ rec.match_pct }}% match</strong>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+</div>
+
+<!-- Image Lightbox Modal -->
+<div id="image-lightbox" class="img-lightbox" role="dialog" aria-modal="true" aria-label="Enlarged product image" hidden>
+  <button type="button" id="lightbox-close" class="lightbox-btn lightbox-close" aria-label="Close viewer">&times;</button>
+  <button type="button" id="lightbox-prev" class="lightbox-btn lightbox-prev" aria-label="Previous image">&lsaquo;</button>
+  <img id="lightbox-img" src="{{ product.main_image_url }}" alt="{{ product.name }}">
+  <button type="button" id="lightbox-next" class="lightbox-btn lightbox-next" aria-label="Next image">&rsaquo;</button>
+</div>
+
+<script>
+  (function () {
+    // Image zoom on mouse move
+    const zoomBox = document.getElementById('zoom-box');
+    const mainImg = document.getElementById('main-product-img');
+    const thumbBtns = Array.from(document.querySelectorAll('.thumb-btn'));
+    const gallerySources = thumbBtns.length
+      ? thumbBtns.map((btn) => ({ src: btn.dataset.src, alt: btn.dataset.alt || '{{ product.name|escapejs }}' }))
+      : (mainImg ? [{ src: mainImg.src, alt: mainImg.alt }] : []);
+    let currentIndex = 0;
+
+    if (zoomBox && mainImg) {
+      zoomBox.addEventListener('mousemove', (e) => {
+        const rect = zoomBox.getBoundingClientRect();
+        const x = ((e.clientX - rect.left) / rect.width) * 100;
+        const y = ((e.clientY - rect.top) / rect.height) * 100;
+        mainImg.style.transformOrigin = `${x}% ${y}%`;
+        mainImg.style.transform = 'scale(1.65)';
+      });
+      zoomBox.addEventListener('mouseleave', () => {
+        mainImg.style.transform = 'scale(1)';
+      });
+    }
+
+    function setActiveImage(index) {
+      if (!gallerySources.length) return;
+      currentIndex = (index + gallerySources.length) % gallerySources.length;
+      const item = gallerySources[currentIndex];
+      if (mainImg) {
+        mainImg.src = item.src;
+        mainImg.alt = item.alt;
+      }
+      if (lightboxImg) {
+        lightboxImg.src = item.src;
+        lightboxImg.alt = item.alt;
+      }
+      thumbBtns.forEach((b, i) => b.classList.toggle('is-active', i === currentIndex));
+    }
+
+    // Thumbnail switcher
+    thumbBtns.forEach((btn, idx) => {
+      btn.addEventListener('click', () => setActiveImage(idx));
+    });
+
+    // Lightbox enlarged viewer
+    const lightbox = document.getElementById('image-lightbox');
+    const lightboxImg = document.getElementById('lightbox-img');
+    const openLightboxBtn = document.getElementById('open-lightbox-btn');
+    const closeLightboxBtn = document.getElementById('lightbox-close');
+    const prevBtn = document.getElementById('lightbox-prev');
+    const nextBtn = document.getElementById('lightbox-next');
+
+    function openLightbox() {
+      if (!lightbox || !gallerySources.length) return;
+      setActiveImage(currentIndex);
+      lightbox.hidden = false;
+      document.body.style.overflow = 'hidden';
+      if (prevBtn) prevBtn.style.display = gallerySources.length > 1 ? 'grid' : 'none';
+      if (nextBtn) nextBtn.style.display = gallerySources.length > 1 ? 'grid' : 'none';
+    }
+
+    function closeLightbox() {
+      if (!lightbox) return;
+      lightbox.hidden = true;
+      document.body.style.overflow = '';
+    }
+
+    if (openLightboxBtn) {
+      openLightboxBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openLightbox();
+      });
+    }
+    if (zoomBox) zoomBox.addEventListener('click', openLightbox);
+    if (closeLightboxBtn) closeLightboxBtn.addEventListener('click', closeLightbox);
+    if (prevBtn) prevBtn.addEventListener('click', () => setActiveImage(currentIndex - 1));
+    if (nextBtn) nextBtn.addEventListener('click', () => setActiveImage(currentIndex + 1));
+    if (lightbox) {
+      lightbox.addEventListener('click', (e) => {
+        if (e.target === lightbox) closeLightbox();
+      });
+    }
+    document.addEventListener('keydown', (e) => {
+      if (!lightbox || lightbox.hidden) return;
+      if (e.key === 'Escape') closeLightbox();
+      if (e.key === 'ArrowLeft') setActiveImage(currentIndex - 1);
+      if (e.key === 'ArrowRight') setActiveImage(currentIndex + 1);
+    });
+
+    // Variant selector active toggle
+    document.querySelectorAll('.variant-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('.variant-chip').forEach((c) => c.classList.remove('is-active'));
+        chip.classList.add('is-active');
+      });
+    });
+
+    // Live PIN Code API Checker
+    const pinForm = document.getElementById('pincode-check-form');
+    const pinInput = document.getElementById('pincode-input');
+    const pinMsg = document.getElementById('pincode-status-msg');
+    if (pinForm && pinInput && pinMsg) {
+      pinForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const pin = pinInput.value.trim();
+        const res = await fetch(`/api/check-pincode/?pin=${encodeURIComponent(pin)}&save=1`);
+        const data = await res.json();
+        if (data.ok) {
+          pinMsg.style.color = 'var(--olive)';
+          pinMsg.textContent = data.message;
+        } else {
+          pinMsg.style.color = '#b91c1c';
+          pinMsg.textContent = data.error;
+        }
+      });
+    }
+  })();
+</script>
+{% endblock %}

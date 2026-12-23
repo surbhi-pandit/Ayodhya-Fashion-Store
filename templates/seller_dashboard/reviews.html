@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Product Reviews | Seller Dashboard{% endblock %}
+
+{% block content %}
+<section class="catalog-header">
+  <div class="container">
+    <span class="eyebrow">{{ seller.store_name }}</span>
+    <h1 class="display-title" style="font-size: clamp(30px, 4vw, 42px); margin-top: 6px;">
+      Customer Reviews {% if avg_rating %}({{ avg_rating }}&#9733;){% endif %}
+    </h1>
+  </div>
+</section>
+
+<div class="container" style="padding: 24px 24px 72px;">
+  {% include "seller_dashboard/_nav.html" %}
+
+  {% for rev in reviews %}
+    <article class="review-card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+        <strong>{{ rev.author_name }} &middot; <span style="color: var(--accent);">{{ rev.product.name }}</span></strong>
+        <span class="review-stars">{{ rev.rating }}/5 &#9733;</span>
+      </div>
+      <p style="margin: 0; color: var(--ink-secondary); font-size: 14px;">{{ rev.comment }}</p>
+      <span style="display: block; margin-top: 6px; font-size: 12px; color: var(--ink-muted);">{{ rev.created_at|date:"M d, Y" }}</span>
+    </article>
+  {% empty %}
+    <div class="panel-card"><p style="margin: 0; color: var(--ink-muted);">No customer reviews for your products yet.</p></div>
+  {% endfor %}
+</div>
+{% endblock %}

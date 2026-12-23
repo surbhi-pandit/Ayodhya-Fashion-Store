@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 660">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f6f2ec"/>
+      <stop offset="100%" stop-color="#ebe4da"/>
+    </linearGradient>
+    <linearGradient id="amber" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#b45309"/>
+      <stop offset="60%" stop-color="#78350f"/>
+      <stop offset="100%" stop-color="#451a03"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="660" fill="url(#bg)"/>
+  <ellipse cx="300" cy="542" rx="190" ry="22" fill="#d5cbc0" opacity="0.75"/>
+  <!-- Amber Serum Dropper Bottle -->
+  <rect x="165" y="250" width="120" height="260" rx="22" fill="url(#amber)"/>
+  <rect x="182" y="310" width="86" height="145" rx="6" fill="#fbf9f6"/>
+  <line x1="198" y1="348" x2="252" y2="348" stroke="#18181b" stroke-width="4" stroke-linecap="round"/>
+  <line x1="198" y1="368" x2="240" y2="368" stroke="#c26d4a" stroke-width="3" stroke-linecap="round"/>
+  <line x1="198" y1="386" x2="246" y2="386" stroke="#a8a29e" stroke-width="2" stroke-linecap="round"/>
+  <rect x="200" y="210" width="50" height="42" rx="4" fill="#27272a"/>
+  <path d="M212 210 L212 168 Q225 148 238 168 L238 210 Z" fill="#18181b"/>
+  <!-- Ceramic Matcha & Botanical Jar -->
+  <rect x="318" y="330" width="142" height="182" rx="18" fill="#4a5d4e"/>
+  <rect x="318" y="314" width="142" height="24" rx="8" fill="#d4a373"/>
+  <rect x="342" y="380" width="94" height="84" rx="6" fill="#fbf9f6"/>
+  <circle cx="389" cy="415" r="14" fill="#4a5d4e" opacity="0.85"/>
+  <line x1="362" y1="444" x2="416" y2="444" stroke="#78716c" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

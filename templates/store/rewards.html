@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Ayodhya Rewards &amp; Cashback | Ayodhya Fashion{% endblock %}
+
+{% block content %}
+<section class="catalog-header">
+  <div class="container">
+    <span class="eyebrow">Membership Wallet</span>
+    <h1 class="display-title" style="font-size: clamp(34px, 4vw, 48px); margin-top: 8px;">Ayodhya Rewards &amp; Cashback</h1>
+  </div>
+</section>
+
+<div class="container" style="padding: 36px 24px 72px;">
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; margin-bottom: 28px;">
+    <div class="panel-card">
+      <span class="eyebrow">Available Points</span>
+      <div style="font-family: var(--font-serif); font-size: 40px; font-weight: 700; margin-top: 6px;">{{ profile.reward_points }} pts</div>
+      <span style="font-size: 13px; color: var(--ink-muted);">Value: ₹{{ profile.reward_points }}</span>
+    </div>
+    <div class="panel-card">
+      <span class="eyebrow">Total Savings</span>
+      <div style="font-family: var(--font-serif); font-size: 40px; font-weight: 700; margin-top: 6px;">₹{{ profile.total_saved|floatformat:0 }}</div>
+      <span style="font-size: 13px; color: var(--ink-muted);">Promo &amp; offer savings</span>
+    </div>
+    <div class="panel-card">
+      <span class="eyebrow">Referral Code</span>
+      <div style="font-family: var(--font-serif); font-size: 30px; font-weight: 700; margin-top: 8px; color: var(--accent);">{{ profile.referral_code }}</div>
+      <span style="font-size: 13px; color: var(--ink-muted);">Share with friends for bonus points</span>
+    </div>
+  </div>
+
+  <div class="panel-card">
+    <h2 style="font-family: var(--font-serif); font-size: 28px; margin: 0 0 16px;">Order Cashback Activity</h2>
+    {% if orders %}
+      {% for order in orders %}
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 14px;">
+          <div>
+            <strong>{{ order.order_number }}</strong>
+            <span style="color: var(--ink-muted); margin-left: 8px;">{{ order.created_at|date:"M d, Y" }} &middot; {{ order.get_payment_method_display }}</span>
+          </div>
+          <span class="status-pill paid">₹{{ order.total|floatformat:0 }} Order</span>
+        </div>
+      {% endfor %}
+    {% else %}
+      <p style="color: var(--ink-secondary); margin: 0;">Place your first order to earn 5% Ayodhya Rewards automatically.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

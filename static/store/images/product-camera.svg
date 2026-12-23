@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 660">
+  <rect width="600" height="660" fill="#f3efea"/>
+  <ellipse cx="300" cy="515" rx="200" ry="20" fill="#d5cbc0" opacity="0.75"/>
+  <!-- Mirrorless Camera -->
+  <rect x="115" y="220" width="370" height="250" rx="26" fill="#27272a"/>
+  <rect x="115" y="220" width="370" height="62" rx="18" fill="#d4cdc2"/>
+  <rect x="235" y="182" width="130" height="44" rx="12" fill="#d4cdc2"/>
+  <circle cx="420" cy="208" r="14" fill="#18181b"/>
+  <circle cx="165" cy="208" r="18" fill="#3f3f46"/>
+  <circle cx="300" cy="355" r="96" fill="#18181b" stroke="#a8a29e" stroke-width="8"/>
+  <circle cx="300" cy="355" r="68" fill="#09090b" stroke="#52525b" stroke-width="4"/>
+  <circle cx="276" cy="332" r="18" fill="#e6a88c" opacity="0.3"/>
+</svg>

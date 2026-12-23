@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}Order {{ order.order_number }} | Ayodhya Fashion{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 48px 24px 72px; max-width: 920px;">
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+    <a href="{% url 'store:orders' %}" style="font-size: 13px; color: var(--ink-muted);">&larr; Back to Orders</a>
+    <a href="{% url 'store:order_invoice_pdf' order.order_number %}" class="btn btn-outline btn-sm">&#128196; Download PDF Invoice</a>
+  </div>
+
+  <div class="panel-card" style="margin-top: 16px;">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--border);">
+      <div>
+        <span class="eyebrow">Order Tracking &amp; Receipt</span>
+        <h1 class="display-title" style="font-size: 36px; margin-top: 6px;">{{ order.order_number }}</h1>
+        <span style="font-size: 13px; color: var(--ink-muted);">Placed {{ order.created_at|date:"F j, Y, g:i a" }} &middot; {{ order.get_delivery_option_display }}</span>
+      </div>
+      <div style="text-align: right;">
+        <span class="status-pill {% if order.status == 'delivered' or order.payment_status == 'paid' %}paid{% endif %}" style="font-size: 13px; padding: 6px 14px;">
+          {{ order.get_status_display }}
+        </span>
+        {% if order.refund_status != 'none' %}
+          <span style="display: block; font-size: 12px; color: var(--accent); margin-top: 6px; font-weight: 600;">
+            Refund: {{ order.get_refund_status_display }}
+          </span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; padding: 20px 0; border-bottom: 1px solid var(--border);">
+      <div>
+        <h4 class="footer-heading">Recipient</h4>
+        <p style="margin: 0; font-size: 14px;">
+          <strong>{{ order.full_name }}</strong><br>
+          {{ order.email }}<br>
+          {{ order.phone }}
+        </p>
+      </div>
+      <div>
+        <h4 class="footer-heading">Shipping Address</h4>
+        <p style="margin: 0; font-size: 14px;">
+          {{ order.address_line }}{% if order.delivery_landmark %}, {{ order.delivery_landmark }}{% endif %}<br>
+          {{ order.city }}{% if order.delivery_state %}, {{ order.delivery_state }}{% endif %} - {{ order.postal_code }}<br>
+          {{ order.country }}
+        </p>
+      </div>
+      <div>
+        <h4 class="footer-heading">Payment &amp; Alerts</h4>
+        <p style="margin: 0; font-size: 14px;">
+          <strong>{{ order.get_payment_method_display }}</strong><br>
+          Status: {{ order.get_payment_status_display }}<br>
+          {% if order.payment_reference %}Ref: {{ order.payment_reference }}<br>{% endif %}
+          Email: {% if order.email_sent %}Sent{% else %}Pending{% endif %} &middot; SMS: {% if order.sms_sent %}Sent{% else %}Pending{% endif %}
+        </p>
+      </div>
+    </div>
+
+    <div style="padding: 20px 0;">
+      <h4 class="footer-heading">Items</h4>
+      {% for item in order.items.all %}
+        <div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 14px;">
+          <span>{{ item.quantity }} &times; {{ item.product_name }} (₹{{ item.unit_price }})</span>
+          <strong>₹{{ item.line_total|floatformat:2 }}</strong>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div style="max-width: 320px; margin-left: auto; margin-bottom: 20px;">
+      <div class="summary-row"><span>Subtotal</span><span>₹{{ order.subtotal|floatformat:2 }}</span></div>
+      {% if order.discount_amount > 0 %}
+        <div class="summary-row" style="color: var(--olive);"><span>Discount ({{ order.promo_code }})</span><span>-₹{{ order.discount_amount|floatformat:2 }}</span></div>
+      {% endif %}
+      <div class="summary-row"><span>Delivery</span><span>₹{{ order.shipping_cost|floatformat:2 }}</span></div>
+      <div class="summary-row total"><span>Total</span><span>₹{{ order.total|floatformat:2 }}</span></div>
+    </div>
+
+    <div style="display: flex; gap: 12px; flex-wrap: wrap; padding-top: 18px; border-top: 1px solid var(--border);">
+      <a href="{% url 'store:order_invoice_pdf' order.order_number %}" class="btn btn-primary btn-sm">Download PDF Invoice</a>
+      {% if order.can_cancel %}
+        <form action="{% url 'store:order_cancel' order.order_number %}" method="post">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-outline btn-sm">Cancel Order</button>
+        </form>
+      {% endif %}
+    </div>
+
+    {% if order.can_return %}
+      <div style="margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border);">
+        <h4 class="footer-heading">Request Return or Replacement</h4>
+        <form action="{% url 'store:order_return' order.order_number %}" method="post" style="display: grid; gap: 12px; max-width: 520px;">
+          {% csrf_token %}
+          {{ return_form.as_p }}
+          <button type="submit" class="btn btn-accent btn-sm">Submit Return Request</button>
+        </form>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}{{ mode }} | Seller Dashboard{% endblock %}
+
+{% block content %}
+<section class="catalog-header">
+  <div class="container">
+    <span class="eyebrow">{{ seller.store_name }}</span>
+    <h1 class="display-title" style="font-size: clamp(28px, 3.8vw, 40px); margin-top: 6px;">{{ mode }}</h1>
+  </div>
+</section>
+
+<div class="container" style="padding: 24px 24px 72px; max-width: 820px;">
+  {% include "seller_dashboard/_nav.html" %}
+
+  <form method="post" enctype="multipart/form-data" class="panel-card form-grid">
+    {% csrf_token %}
+    {% for field in form %}
+      <div class="form-field {% if field.name in 'description subtitle materials' %}full{% endif %}">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.errors %}<span class="field-error">{{ field.errors|join:", " }}</span>{% endif %}
+      </div>
+    {% endfor %}
+
+    {% if not product %}
+      <div class="form-field full">
+        <label for="seller-images-input">Upload Product Images (first image becomes main image, auto-converted to WebP)</label>
+        <input type="file" id="seller-images-input" name="images" accept="image/jpeg,image/png,image/webp" multiple>
+      </div>
+    {% endif %}
+
+    <div class="form-field full" style="display: flex; flex-direction: row; gap: 10px; margin-top: 8px;">
+      <button type="submit" class="btn btn-primary">Save Product</button>
+      <a href="{% url 'store:seller_products' %}" class="btn btn-outline">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

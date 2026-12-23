@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}Access Denied ({{ status_code|default:403 }}) | Ayodhya Fashion Store{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 72px 24px 96px; max-width: 600px;">
+  <div class="panel-card" style="text-align: center; padding: 48px 32px;">
+    <span class="eyebrow">HTTP {{ status_code|default:403 }} &middot; Access Restricted</span>
+    <h1 class="display-title" style="font-size: clamp(32px, 4vw, 44px); margin: 10px 0 14px;">Permission Denied</h1>
+    <p style="color: var(--ink-secondary); margin: 0 0 26px;">
+      {{ error_message|default:"You do not have permission to access this page." }}
+    </p>
+    <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+      {% if user.is_authenticated and dashboard_url %}
+        <a href="{{ dashboard_url }}" class="btn btn-primary btn-sm">Go to My Dashboard</a>
+      {% endif %}
+      <a href="{% url 'store:home' %}" class="btn btn-outline btn-sm">Back to Storefront</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

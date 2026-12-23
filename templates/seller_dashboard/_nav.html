@@ -1,0 +1,8 @@
+<div class="pill-group" style="margin-bottom: 20px;">
+  <a href="{% url 'store:seller_dashboard' %}" class="filter-pill {% if request.resolver_match.url_name == 'seller_dashboard' %}is-active{% endif %}">Overview</a>
+  <a href="{% url 'store:seller_products' %}" class="filter-pill {% if 'seller_product' in request.resolver_match.url_name %}is-active{% endif %}">Products</a>
+  <a href="{% url 'store:seller_orders' %}" class="filter-pill {% if 'seller_order' in request.resolver_match.url_name %}is-active{% endif %}">Orders</a>
+  <a href="{% url 'store:seller_earnings' %}" class="filter-pill {% if request.resolver_match.url_name == 'seller_earnings' %}is-active{% endif %}">Earnings</a>
+  <a href="{% url 'store:seller_reviews' %}" class="filter-pill {% if request.resolver_match.url_name == 'seller_reviews' %}is-active{% endif %}">Reviews</a>
+  <a href="{% url 'store:seller_profile' %}" class="filter-pill {% if request.resolver_match.url_name == 'seller_profile' %}is-active{% endif %}">Store Profile</a>
+</div>

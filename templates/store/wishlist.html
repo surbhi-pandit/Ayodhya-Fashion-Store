@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Your Wishlist | Ayodhya Fashion{% endblock %}
+
+{% block content %}
+<section class="catalog-header">
+  <div class="container">
+    <span class="eyebrow">Saved Items</span>
+    <h1 class="display-title" style="font-size: clamp(34px, 4vw, 48px); margin-top: 8px;">Your Wishlist ({{ products|length }})</h1>
+  </div>
+</section>
+
+<div class="container" style="padding: 36px 24px 72px;">
+  {% if products %}
+    <div class="product-grid">
+      {% for product in products %}
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          {% include "store/_product_card.html" %}
+          <form action="{% url 'store:wishlist_move_to_cart' product.id %}" method="post">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary btn-sm" style="width: 100%;">Move to Cart</button>
+          </form>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="panel-card" style="text-align: center; padding: 64px 24px;">
+      <h2 style="font-family: var(--font-serif); font-size: 30px; margin: 0 0 8px;">Your wishlist is empty</h2>
+      <p style="color: var(--ink-secondary); margin: 0 0 22px;">Tap the heart icon on any product to save it here for later.</p>
+      <a href="{% url 'store:catalog' %}" class="btn btn-primary">Explore Marketplace</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

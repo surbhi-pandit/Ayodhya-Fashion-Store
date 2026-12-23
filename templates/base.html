@@ -1,0 +1,486 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <meta name="theme-color" content="#c26d4a">
+  <meta name="description" content="Ayodhya Fashion — Your online shopping destination.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Ayodhya Fashion Store">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/png" sizes="32x32" href="{% static 'pwa/icons/favicon-32.png' %}">
+  <link rel="icon" type="image/png" sizes="192x192" href="{% static 'pwa/icons/icon-192.png' %}">
+  <link rel="apple-touch-icon" sizes="180x180" href="{% static 'pwa/icons/apple-touch-icon.png' %}">
+  <title>{% block title %}Ayodhya Fashion — Online Marketplace &amp; AI Shopping{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'store/css/styles.css' %}?v=5">
+  <link rel="stylesheet" href="{% static 'pwa/pwa.css' %}?v=7">
+</head>
+<body>
+  <div class="announcement-bar">
+    {% if active_limited_offer %}
+      <strong>{{ active_limited_offer.badge_text }}:</strong> {{ active_limited_offer.title }} &middot; Code: <strong>{{ active_limited_offer.promo_code }}</strong>
+    {% else %}
+      Demo Marketplace &middot; Free delivery over ₹5,000 &middot; Codes: <strong>AYODHYA10</strong>, <strong>WELCOME15</strong>, <strong>FLAT500</strong>
+    {% endif %}
+  </div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="header-left">
+        <a href="{% url 'store:home' %}" class="brand-mark" aria-label="Ayodhya Fashion Home">
+          <span class="brand-crest">AF</span>
+          <span class="brand-text-wrap">
+            <span class="brand-name">Ayodhya</span>
+            <span class="brand-sub">Fashion &amp; Living</span>
+          </span>
+        </a>
+
+        <nav class="main-nav" aria-label="Primary">
+          <a href="{% url 'store:home' %}" class="nav-icon-btn {% if request.resolver_match.url_name == 'home' %}is-active{% endif %}" aria-label="Home" title="Home">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 10.5L12 3l9 7.5"></path>
+              <path d="M5 9.5V20a1 1 0 0 0 1 1h4.5v-6h3v6H18a1 1 0 0 0 1-1V9.5"></path>
+            </svg>
+          </a>
+        </nav>
+      </div>
+
+      <div class="search-wrap header-search-wrap">
+        <form action="{% url 'store:catalog' %}" method="get" class="header-search">
+          <select name="category" class="header-search-cat" aria-label="Search by category">
+            <option value="">All</option>
+            {% for cat in nav_categories %}
+              <option value="{{ cat.slug }}" {% if request.GET.category == cat.slug %}selected{% endif %}>{{ cat.name }}</option>
+            {% endfor %}
+          </select>
+          <input type="search" id="header-search-input" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Search iPhone, laptop, shirt..." autocomplete="off" aria-label="Search catalog">
+          <button type="submit" aria-label="Submit search">&#8981;</button>
+        </form>
+        <div id="search-suggest-box" class="search-suggest-box"></div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" id="theme-toggle-btn" class="nav-icon-btn" aria-label="Switch to dark mode" title="Switch to dark mode">
+          <svg class="theme-icon theme-icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"></path>
+          </svg>
+          <svg class="theme-icon theme-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4.5"></circle>
+            <path d="M12 2.5v2M12 19.5v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2.5 12h2M19.5 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+          </svg>
+        </button>
+
+        <a href="{% url 'store:wishlist' %}" class="nav-icon-btn" aria-label="Wishlist" title="Wishlist">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+          </svg>
+          <span id="nav-wishlist-count" class="icon-btn-badge">{{ wishlist_count }}</span>
+        </a>
+
+        {% if user.is_authenticated %}
+          <div class="account-menu-wrap" id="account-menu">
+            <button type="button" class="account-trigger" aria-haspopup="true" aria-label="Account & Rewards">
+              <span class="avatar-badge {{ customer_profile.avatar_choice|default:'avatar-1' }}">
+                {{ user.first_name|default:user.username|slice:":1"|upper }}
+              </span>
+              <span style="text-align: left; line-height: 1.15;">
+                <span style="display: block; font-size: 10px; color: var(--ink-muted);">Hello, {{ user.first_name|default:user.username }}</span>
+                <strong style="display: block; font-size: 12px;">Account</strong>
+              </span>
+            </button>
+            <div class="account-dropdown">
+              <div style="padding: 8px 10px 10px; border-bottom: 1px solid var(--border); margin-bottom: 6px;">
+                <strong style="display: block; font-size: 14px;">{{ user.get_full_name|default:user.username }}</strong>
+                <span style="font-size: 12px; color: var(--accent); font-weight: 600;">
+                  &#9733; {{ customer_profile.reward_points|default:250 }} Reward Points
+                </span>
+              </div>
+              {% if is_admin_user %}
+                <a href="{% url 'store:admin_dashboard_rbac' %}" class="account-dd-link" style="color: var(--accent);">
+                  <span>Admin Dashboard</span>
+                  <span>&rsaquo;</span>
+                </a>
+                <a href="{% url 'store:admin_sellers_list' %}" class="account-dd-link"><span>Manage Sellers</span><span>&rsaquo;</span></a>
+              {% elif is_seller_user %}
+                <a href="{% url 'store:seller_dashboard' %}" class="account-dd-link" style="color: var(--accent);">
+                  <span>Seller Dashboard</span>
+                  <span>&rsaquo;</span>
+                </a>
+                {% if is_approved_seller_user %}
+                  <a href="{% url 'store:seller_products' %}" class="account-dd-link"><span>My Store Products</span><span>&rsaquo;</span></a>
+                  <a href="{% url 'store:seller_orders' %}" class="account-dd-link"><span>Store Orders</span><span>&rsaquo;</span></a>
+                  <a href="{% url 'store:seller_earnings' %}" class="account-dd-link"><span>Sales &amp; Earnings</span><span>&rsaquo;</span></a>
+                {% endif %}
+              {% else %}
+                <a href="{% url 'store:customer_dashboard' %}" class="account-dd-link" style="color: var(--accent);">
+                  <span>Customer Dashboard</span>
+                  <span>&rsaquo;</span>
+                </a>
+              {% endif %}
+              <a href="{% url 'store:profile' %}" class="account-dd-link"><span>Profile &amp; Settings</span><span>&rsaquo;</span></a>
+              <a href="{% url 'store:addresses' %}" class="account-dd-link"><span>Manage Addresses</span><span>&rsaquo;</span></a>
+              <a href="{% url 'store:wishlist' %}" class="account-dd-link"><span>Your Wishlist</span><span>&rsaquo;</span></a>
+              <a href="{% url 'store:rewards' %}" class="account-dd-link"><span>Rewards &amp; Cashback</span><span>&rsaquo;</span></a>
+              <a href="{% url 'store:orders' %}" class="account-dd-link"><span>Your Orders</span><span>&rsaquo;</span></a>
+              <button type="button" data-pwa-install-btn class="account-dd-link" style="width: 100%; background: none; border: none; text-align: left; cursor: pointer; color: var(--accent);">
+                <span>Install Ayodhya Fashion App</span>
+                <span>&#8681;</span>
+              </button>
+              <form action="{% url 'store:logout' %}" method="post" style="margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border);">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline btn-sm" style="width: 100%;">Sign out</button>
+              </form>
+            </div>
+          </div>
+        {% else %}
+          <a href="{% url 'store:login' %}" class="account-trigger" style="text-decoration: none;">
+            <span class="avatar-badge">&#128100;</span>
+            <span style="text-align: left; line-height: 1.15;">
+              <span style="display: block; font-size: 10px; color: var(--ink-muted);">Hello, Sign in</span>
+              <strong style="display: block; font-size: 12px;">Account</strong>
+            </span>
+          </a>
+        {% endif %}
+
+        <button type="button" id="open-cart-drawer" class="nav-icon-btn" aria-label="Open shopping bag" title="Shopping bag">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <path d="M16 10a4 4 0 0 1-8 0"></path>
+          </svg>
+          <span id="nav-cart-count" class="icon-btn-badge icon-btn-badge--accent">{{ cart|length }}</span>
+        </button>
+
+        <button type="button" id="mobile-nav-btn" class="icon-btn mobile-menu-toggle" aria-label="Toggle menu">Menu</button>
+      </div>
+    </div>
+
+    <div id="mobile-nav-panel" hidden style="border-top: 1px solid var(--border); background: var(--bg-page); padding: 16px 24px;">
+      <form action="{% url 'store:catalog' %}" method="get" style="display: grid; gap: 8px; margin-bottom: 14px;">
+        <select name="category" class="select-input">
+          <option value="">All Categories</option>
+          {% for cat in nav_categories %}
+            <option value="{{ cat.slug }}">{{ cat.name }}</option>
+          {% endfor %}
+        </select>
+        <div style="display: flex; gap: 8px;">
+          <input type="search" name="q" placeholder="Search products..." class="text-input" style="flex: 1;">
+          <button type="submit" class="btn btn-primary btn-sm">Go</button>
+        </div>
+      </form>
+      <div style="display: grid; gap: 10px; font-weight: 600;">
+        <a href="{% url 'store:home' %}">Home</a>
+        <a href="{% url 'store:catalog' %}">Shop All</a>
+        <a href="{% url 'store:catalog' %}?offers=1">Today's Deals</a>
+        <a href="{% url 'store:ai_finder' %}">AI Shopping Assistant</a>
+        <a href="{% url 'store:wishlist' %}">Wishlist ({{ wishlist_count }})</a>
+        {% for cat in nav_categories %}
+          <a href="{{ cat.get_absolute_url }}">{{ cat.name }}</a>
+        {% endfor %}
+        {% if user.is_authenticated %}
+          <a href="{% url 'store:profile' %}">My Profile</a>
+          <a href="{% url 'store:addresses' %}">Addresses</a>
+          <a href="{% url 'store:rewards' %}">My Rewards</a>
+          {% if user.is_staff %}<a href="{% url 'store:admin_dashboard' %}">Admin Dashboard</a>{% endif %}
+        {% endif %}
+        <a href="{% url 'store:orders' %}">Track Order</a>
+        <a href="{% url 'store:cart_detail' %}">View Bag ({{ cart|length }})</a>
+        <button type="button" data-pwa-install-btn class="btn btn-accent btn-sm pwa-install-btn" style="width: 100%; margin-top: 6px;">
+          Install Ayodhya Fashion App
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="sub-navbar" aria-label="Delivery location and store navigation">
+    <div class="container sub-navbar-inner">
+      <div class="location-wrap">
+        <button type="button" id="location-pin-btn" class="location-pin-btn" title="Set delivery address &amp; PIN code">
+          <span aria-hidden="true">&#128205;</span>
+          <span class="location-pin-label">Deliver to <strong>{{ delivery_city|truncatechars:18 }} {{ delivery_pincode }}</strong></span>
+        </button>
+        <div id="location-popover" class="location-popover">
+          <strong style="display: block; font-size: 13px; margin-bottom: 6px;">Choose Delivery Location</strong>
+          <p style="font-size: 12px; color: var(--ink-muted); margin: 0 0 10px;">Enter an Indian 6-digit PIN code to check delivery speed &amp; COD.</p>
+          <form action="{% url 'store:set_location_pincode' %}" method="post" style="display: flex; gap: 6px;">
+            {% csrf_token %}
+            <input type="text" name="pincode" value="{{ delivery_pincode }}" maxlength="6" pattern="[1-9][0-9]{5}" class="text-input" style="flex: 1; padding: 7px 10px;" required>
+            <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+          </form>
+          {% if user.is_authenticated %}
+            <a href="{% url 'store:addresses' %}" style="display: inline-block; margin-top: 10px; font-size: 12px; font-weight: 600; color: var(--accent);">Manage saved addresses &rsaquo;</a>
+          {% endif %}
+        </div>
+      </div>
+
+      <span class="sub-nav-divider" aria-hidden="true"></span>
+
+      <nav class="sub-nav" aria-label="Store navigation">
+        <a href="{% url 'store:catalog' %}?all=1" class="nav-link sub-nav-link {% if request.resolver_match.url_name == 'catalog' and not request.GET.category and request.GET.offers != '1' and request.GET.deals != '1' %}is-active{% endif %}">Shop All</a>
+        <a href="{% url 'store:catalog' %}?deals=1" class="nav-link sub-nav-link {% if request.GET.deals == '1' or request.GET.offers == '1' %}is-active{% endif %}">Deals</a>
+        <div class="dept-dropdown" id="categories-dropdown">
+          <button type="button" id="categories-dropdown-btn" class="nav-link sub-nav-link dept-trigger {% if request.GET.category %}is-active{% endif %}" aria-expanded="false" aria-haspopup="true">
+            <span>Categories</span>
+            <span aria-hidden="true">&#9662;</span>
+          </button>
+          <div class="dept-menu" role="menu">
+            {% for cat in nav_categories %}
+              <a href="{{ cat.get_absolute_url }}" role="menuitem">
+                <span>{{ cat.name }}</span>
+                <span style="color: var(--ink-muted);">&rsaquo;</span>
+              </a>
+            {% endfor %}
+          </div>
+        </div>
+      </nav>
+    </div>
+  </div>
+
+  <div id="pwa-offline-strip" class="pwa-offline-strip" role="status" aria-live="polite">
+    You are currently offline &middot; Checkout, payments &amp; live updates require internet.
+  </div>
+
+  {% if messages %}
+    <div class="container flash-stack">
+      {% for message in messages %}
+        <div class="flash-msg {{ message.tags }}">
+          <span>{{ message }}</span>
+          <button type="button" class="flash-close" onclick="this.parentElement.remove()" aria-label="Dismiss">&times;</button>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <a href="{% url 'store:home' %}" class="brand-mark" style="margin-bottom: 14px;">
+            <span class="brand-crest">AF</span>
+            <span class="brand-text-wrap">
+              <span class="brand-name">Ayodhya</span>
+              <span class="brand-sub">Fashion &amp; Living</span>
+            </span>
+          </a>
+          <p style="font-size: 13px; color: var(--ink-secondary); max-width: 36ch; margin: 10px 0 0;">
+            Full-stack portfolio e-commerce marketplace featuring demo sample catalog data across mobiles, laptops, electronics, wearables, appliances, fashion, furniture &amp; daily essentials.
+          </p>
+        </div>
+
+        <div>
+          <h4 class="footer-heading">Categories</h4>
+          <ul class="footer-links">
+            <li><a href="{% url 'store:catalog' %}">All Products</a></li>
+            {% for cat in nav_categories %}
+              <li><a href="{{ cat.get_absolute_url }}">{{ cat.name }}</a></li>
+            {% endfor %}
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="footer-heading">Account &amp; Care</h4>
+          <ul class="footer-links">
+            <li><a href="{% url 'store:ai_finder' %}">&#10024; AI Product Finder</a></li>
+            <li><a href="{% url 'store:wishlist' %}">Wishlist</a></li>
+            <li><a href="{% url 'store:cart_detail' %}">Shopping Bag</a></li>
+            <li><a href="{% url 'store:orders' %}">Track Your Order</a></li>
+            {% if user.is_authenticated %}
+              <li><a href="{% url 'store:profile' %}">My Profile</a></li>
+              <li><a href="{% url 'store:addresses' %}">Saved Addresses</a></li>
+              <li><a href="{% url 'store:rewards' %}">My Rewards</a></li>
+            {% else %}
+              <li><a href="{% url 'store:login' %}">Sign In &amp; Rewards</a></li>
+              <li><a href="{% url 'store:password_reset' %}">Forgot Password</a></li>
+            {% endif %}
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="footer-heading">Festive Dispatch &amp; Offers</h4>
+          <p style="font-size: 13px; color: var(--ink-secondary); margin: 0;">
+            Subscribe for marketplace updates and unlock <strong>WELCOME15</strong> (15% off) &amp; <strong>FLAT500</strong>.
+          </p>
+          <form id="footer-newsletter-form" action="{% url 'store:newsletter_subscribe' %}" method="post" class="newsletter-inline">
+            {% csrf_token %}
+            <input type="email" name="email" required placeholder="Email address" aria-label="Email address">
+            <button type="submit" class="btn btn-primary btn-sm">Join</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>&copy; 2026 Ayodhya Fashion &middot; Built with Python &amp; Django (Demo Marketplace Data).</span>
+        <span>REST API: <a href="/api/products/" style="text-decoration: underline;">/api/products/</a> &middot; <a href="/admin/" style="text-decoration: underline;">Django Admin</a></span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Floating Install App + AI Finder Button Stack -->
+  <div class="floating-fab-stack">
+    <button
+      type="button"
+      id="pwa-install-fab-btn"
+      class="pwa-install-fab"
+      data-pwa-install-btn
+      aria-label="Install Ayodhya Fashion App"
+      title="Install Ayodhya Fashion App"
+    >
+      <img
+        src="{% static 'pwa/icons/icon-maskable-512.png' %}"
+        alt="Ayodhya Fashion Logo"
+        class="pwa-install-fab-logo"
+        width="48"
+        height="48"
+      >
+    </button>
+
+    <button type="button" id="ai-fab-btn" class="ai-fab" aria-label="Open AI Product Finder">
+      <span>&#10024;</span>
+      <span>AI Finder</span>
+    </button>
+  </div>
+
+  <section id="ai-float-widget" class="ai-float-widget" aria-label="Floating AI Product Finder">
+    <div class="ai-float-head">
+      <div>
+        <strong style="display: block; font-size: 15px;">&#10024; Ayodhya AI Finder</strong>
+        <span style="font-size: 11px; color: #d6d3d1;">Ask for phones, laptops, smartwatches, TVs, shirts or budget gifts</span>
+      </div>
+      <button type="button" id="ai-float-close" style="background: none; border: none; color: #fff; font-size: 20px; cursor: pointer;">&times;</button>
+    </div>
+    <div class="ai-float-body">
+      <form id="ai-float-form" style="display: flex; gap: 8px;">
+        <input type="text" id="ai-float-input" class="text-input" placeholder="e.g. Men shirt under 1000" style="flex: 1; padding: 9px 12px; font-size: 13px;" required>
+        <button type="submit" class="btn btn-accent btn-sm">Find</button>
+      </form>
+      <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+        <button type="button" class="ai-chip js-float-chip" data-q="iphone samsung phone">Phones</button>
+        <button type="button" class="ai-chip js-float-chip" data-q="macbook gaming laptop">Laptops</button>
+        <button type="button" class="ai-chip js-float-chip" data-q="smartwatch noise boat">Smartwatches</button>
+        <button type="button" class="ai-chip js-float-chip" data-q="shirt pant tshirt lower">Men's Fashion</button>
+      </div>
+      <div id="ai-float-results" style="display: grid; gap: 10px;">
+        <p style="margin: 0; font-size: 12px; color: var(--ink-muted);">
+          Type any item or budget (like "under ₹5,000") for instant AI matches.
+        </p>
+      </div>
+      <a href="{% url 'store:ai_finder' %}" class="btn btn-outline btn-sm" style="width: 100%;">Open Full AI Finder Page</a>
+    </div>
+  </section>
+
+  <!-- Slide-over Bag Drawer -->
+  <div id="drawer-backdrop" class="drawer-backdrop"></div>
+  <aside id="cart-drawer" class="cart-drawer" aria-label="Shopping bag">
+    <div class="drawer-header">
+      <div>
+        <span class="eyebrow">Your Bag</span>
+        <h3 style="font-family: var(--font-serif); font-size: 24px; margin: 2px 0 0;">Ayodhya Fashion Selection</h3>
+      </div>
+      <button type="button" id="close-cart-drawer" class="icon-btn" aria-label="Close bag">&times;</button>
+    </div>
+
+    <div style="padding: 14px 24px 0;">
+      <p id="drawer-shipping-text" style="font-size: 12px; color: var(--ink-secondary); margin: 0;">
+        {% if cart.amount_to_free_shipping <= 0 and cart|length > 0 %}
+          Complimentary express shipping unlocked.
+        {% else %}
+          Add ₹{{ cart.amount_to_free_shipping|floatformat:2 }} more for complimentary shipping.
+        {% endif %}
+      </p>
+      <div class="progress-track">
+        <div id="drawer-progress" class="progress-fill" style="width: {{ cart.free_shipping_progress }}%;"></div>
+      </div>
+    </div>
+
+    <div id="drawer-items" class="drawer-body">
+      {% if cart|length > 0 %}
+        {% for item in cart %}
+          <div class="cart-row" style="grid-template-columns: 70px 1fr auto; padding: 14px 0;">
+            <a href="{{ item.product.get_absolute_url }}" class="cart-thumb" style="width: 70px; height: 78px;">
+              <img src="{{ item.product.thumbnail_url }}" alt="{{ item.product.name }}">
+            </a>
+            <div>
+              <a href="{{ item.product.get_absolute_url }}" style="font-weight: 600; display: block; font-size: 14px;">{{ item.product.name }}</a>
+              <span style="font-size: 13px; color: var(--ink-muted);">₹{{ item.price }}</span>
+              <div style="display: flex; align-items: center; gap: 8px; margin-top: 8px;">
+                <button type="button" class="drawer-qty-btn icon-btn" data-id="{{ item.product.id }}" data-qty="{{ item.quantity|add:-1 }}" style="padding: 2px 10px;">-</button>
+                <span style="font-size: 13px; font-weight: 600;">{{ item.quantity }}</span>
+                <button type="button" class="drawer-qty-btn icon-btn" data-id="{{ item.product.id }}" data-qty="{{ item.quantity|add:1 }}" style="padding: 2px 10px;">+</button>
+              </div>
+            </div>
+            <div style="text-align: right;">
+              <strong style="font-size: 14px; display: block;">₹{{ item.line_total }}</strong>
+              <button type="button" class="drawer-remove-btn" data-id="{{ item.product.id }}" style="background: none; border: none; color: var(--ink-muted); font-size: 12px; cursor: pointer; margin-top: 6px; text-decoration: underline;">Remove</button>
+            </div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <div style="padding: 40px 12px; text-align: center; color: var(--ink-muted);">
+          <p style="margin-bottom: 16px;">Your bag is currently empty.</p>
+          <a href="{% url 'store:catalog' %}" class="btn btn-outline btn-sm">Explore Products</a>
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="drawer-footer">
+      <div class="summary-row" style="font-size: 15px; font-weight: 700; color: var(--ink-primary); margin-bottom: 14px;">
+        <span>Subtotal</span>
+        <span id="drawer-subtotal">₹{{ cart.subtotal|floatformat:2 }}</span>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <a href="{% url 'store:cart_detail' %}" class="btn btn-outline btn-sm">View Bag</a>
+        <a href="{% url 'store:checkout' %}" class="btn btn-primary btn-sm">Checkout</a>
+      </div>
+    </div>
+  </aside>
+
+  <!-- PWA Safe Update Notification Bar -->
+  <div id="pwa-update-bar" class="pwa-update-bar" role="status" aria-live="polite">
+    <div>
+      <strong>Update available</strong>
+      <span>A newer version of Ayodhya Fashion is ready.</span>
+    </div>
+    <div style="display: flex; gap: 8px; flex-shrink: 0;">
+      <button type="button" id="pwa-update-dismiss-btn" class="btn btn-outline btn-sm" style="color: #f5f2ed; border-color: #52525b;">Later</button>
+      <button type="button" id="pwa-update-apply-btn" class="btn btn-accent btn-sm">Refresh</button>
+    </div>
+  </div>
+
+  <!-- Manual Install Instructions Modal (fallback when browser omits beforeinstallprompt) -->
+  <div id="pwa-help-backdrop" class="pwa-help-backdrop" role="dialog" aria-modal="true" aria-labelledby="pwa-help-title">
+    <div class="pwa-help-card">
+      <div class="pwa-help-head">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <img src="{% static 'pwa/icons/icon-192.png' %}" alt="Ayodhya Fashion Logo" style="width: 42px; height: 42px; border-radius: 10px;">
+          <div>
+            <h3 id="pwa-help-title" style="margin: 0; font-family: var(--font-serif); font-size: 22px;">Install Ayodhya Fashion</h3>
+            <span style="font-size: 12px; color: var(--ink-muted);">Add to your home screen for app-like shopping</span>
+          </div>
+        </div>
+        <button type="button" data-pwa-help-close class="icon-btn" aria-label="Close install instructions">&times;</button>
+      </div>
+      <ol class="pwa-help-steps">
+        <li><strong>Android (Google Chrome):</strong> Tap the <strong>&#8942; menu</strong> icon in the top-right corner, then select <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li>
+        <li><strong>iPhone / iPad (Safari):</strong> Tap the <strong>Share</strong> button, then tap <strong>Add to Home Screen</strong>.</li>
+        <li><strong>Desktop (Chrome / Edge):</strong> Click the <strong>Install</strong> icon inside the right side of the address bar.</li>
+      </ol>
+      <button type="button" data-pwa-help-close class="btn btn-primary btn-sm" style="width: 100%;">Got it</button>
+    </div>
+  </div>
+
+  <div id="store-toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="{% static 'store/js/app.js' %}?v=3"></script>
+  <script src="{% static 'pwa/pwa.js' %}?v=2"></script>
+</body>
+</html>

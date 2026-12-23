@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Sellers | Admin Dashboard{% endblock %}
+
+{% block content %}
+<section class="catalog-header">
+  <div class="container" style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px;">
+    <div>
+      <span class="eyebrow">Admin RBAC Console</span>
+      <h1 class="display-title" style="font-size: clamp(30px, 4vw, 44px); margin-top: 6px;">Seller Management</h1>
+    </div>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+      <a href="{% url 'store:admin_customers_list' %}" class="btn btn-outline btn-sm">Customers</a>
+      <a href="{% url 'store:admin_dashboard_rbac' %}" class="btn btn-primary btn-sm">&larr; Admin Dashboard</a>
+    </div>
+  </div>
+</section>
+
+<div class="container" style="padding: 28px 24px 72px; display: grid; gap: 22px;">
+  <div class="panel-card" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 22px;">
+    <div class="pill-group">
+      <a href="?status=all" class="filter-pill {% if status_filter == 'ALL' %}is-active{% endif %}">All ({{ counts.all }})</a>
+      <a href="?status=PENDING" class="filter-pill {% if status_filter == 'PENDING' %}is-active{% endif %}">Pending ({{ counts.PENDING }})</a>
+      <a href="?status=APPROVED" class="filter-pill {% if status_filter == 'APPROVED' %}is-active{% endif %}">Approved ({{ counts.APPROVED }})</a>
+      <a href="?status=REJECTED" class="filter-pill {% if status_filter == 'REJECTED' %}is-active{% endif %}">Rejected ({{ counts.REJECTED }})</a>
+      <a href="?status=SUSPENDED" class="filter-pill {% if status_filter == 'SUSPENDED' %}is-active{% endif %}">Suspended ({{ counts.SUSPENDED }})</a>
+    </div>
+    <form method="get" style="display: flex; gap: 8px;">
+      <input type="hidden" name="status" value="{{ status_filter }}">
+      <input type="search" name="q" value="{{ query }}" placeholder="Search store, owner, email..." class="text-input" style="padding: 7px 12px; font-size: 13px;">
+      <button type="submit" class="btn btn-outline btn-sm">Search</button>
+    </form>
+  </div>
+
+  <div class="panel-card">
+    <div class="data-table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Store</th><th>Owner</th><th>Contact</th><th>Products</th><th>Sales</th><th>Status</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+          {% for row in seller_rows %}
+            <tr>
+              <td><a href="{% url 'store:admin_seller_detail' row.seller.id %}" style="font-weight: 700; text-decoration: underline;">{{ row.seller.store_name }}</a></td>
+              <td>{{ row.seller.full_name }}</td>
+              <td style="font-size: 12px;">{{ row.seller.email }}<br>{{ row.seller.phone }}</td>
+              <td>{{ row.seller.product_count }}</td>
+              <td>₹{{ row.revenue|floatformat:2 }}</td>
+              <td><span class="status-pill {% if row.seller.approval_status == 'APPROVED' %}paid{% endif %}">{{ row.seller.get_approval_status_display }}</span></td>
+              <td>
+                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                  {% if row.seller.approval_status == 'PENDING' %}
+                    <form action="{% url 'store:admin_seller_action' row.seller.id %}" method="post">
+                      {% csrf_token %}
+                      <button type="submit" name="action" value="approve" class="btn btn-primary btn-sm" style="padding: 4px 10px;">Approve</button>
+                    </form>
+                    <form action="{% url 'store:admin_seller_action' row.seller.id %}" method="post">
+                      {% csrf_token %}
+                      <button type="submit" name="action" value="reject" class="btn btn-outline btn-sm" style="padding: 4px 10px;">Reject</button>
+                    </form>
+                  {% elif row.seller.approval_status == 'APPROVED' %}
+                    <form action="{% url 'store:admin_seller_action' row.seller.id %}" method="post">
+                      {% csrf_token %}
+                      <button type="submit" name="action" value="suspend" class="btn btn-outline btn-sm" style="padding: 4px 10px; color: #b91c1c;">Suspend</button>
+                    </form>
+                  {% else %}
+                    <form action="{% url 'store:admin_seller_action' row.seller.id %}" method="post">
+                      {% csrf_token %}
+                      <button type="submit" name="action" value="reactivate" class="btn btn-accent btn-sm" style="padding: 4px 10px;">Reactivate</button>
+                    </form>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7">No seller accounts match this filter.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

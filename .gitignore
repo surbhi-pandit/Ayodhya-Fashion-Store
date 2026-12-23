@@ -1,0 +1,18 @@
+# Environment & secrets
+.env
+.env.local
+
+# Python & virtualenv
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Database backups & runtime logs
+backups/
+logs/
+sent_notifications/
+
+# Downloaded media & generated reports
+media/
+reports/

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Earnings | Seller Dashboard{% endblock %}
+
+{% block content %}
+<section class="catalog-header">
+  <div class="container">
+    <span class="eyebrow">{{ seller.store_name }}</span>
+    <h1 class="display-title" style="font-size: clamp(30px, 4vw, 42px); margin-top: 6px;">Sales &amp; Earnings</h1>
+  </div>
+</section>
+
+<div class="container" style="padding: 24px 24px 72px; display: grid; gap: 22px;">
+  {% include "seller_dashboard/_nav.html" %}
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <span class="eyebrow">Total Store Earnings</span>
+      <div class="kpi-val">₹{{ total_revenue|floatformat:2 }}</div>
+    </div>
+    <div class="kpi-card">
+      <span class="eyebrow">Total Units Sold</span>
+      <div class="kpi-val">{{ total_units }}</div>
+    </div>
+  </div>
+
+  <div class="panel-card">
+    <div class="data-table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Date</th><th>Order</th><th>Product</th><th>Qty</th><th>Unit Price</th><th>Line Earnings</th></tr></thead>
+        <tbody>
+          {% for it in sales_items %}
+            <tr>
+              <td>{{ it.order.created_at|date:"M d, Y" }}</td>
+              <td>{{ it.order.order_number }}</td>
+              <td>{{ it.product_name }}</td>
+              <td>{{ it.quantity }}</td>
+              <td>₹{{ it.unit_price|floatformat:2 }}</td>
+              <td><strong>₹{{ it.line_total|floatformat:2 }}</strong></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6">No completed or active sales yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

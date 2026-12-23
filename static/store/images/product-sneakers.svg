@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 660">
+  <rect width="600" height="660" fill="#f3efea"/>
+  <ellipse cx="300" cy="490" rx="215" ry="22" fill="#d5cbc0" opacity="0.75"/>
+  <!-- Minimalist Sneaker -->
+  <path d="M105 425 L145 275 L235 280 L300 330 L470 355 Q515 365 505 425 Z" fill="#fbf9f6" stroke="#d4cdc2" stroke-width="3"/>
+  <path d="M100 425 L508 425 L502 458 Q300 468 105 458 Z" fill="#e5e0d8"/>
+  <path d="M150 325 L260 350 L295 385 L125 375 Z" fill="#c26d4a" opacity="0.9"/>
+  <path d="M145 275 Q190 250 235 280" fill="none" stroke="#18181b" stroke-width="6" stroke-linecap="round"/>
+  <line x1="255" y1="305" x2="295" y2="292" stroke="#18181b" stroke-width="5" stroke-linecap="round"/>
+  <line x1="272" y1="322" x2="312" y2="309" stroke="#18181b" stroke-width="5" stroke-linecap="round"/>
+  <line x1="290" y1="338" x2="330" y2="325" stroke="#18181b" stroke-width="5" stroke-linecap="round"/>
+</svg>

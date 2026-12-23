@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 660">
+  <rect width="600" height="660" fill="#f3efea"/>
+  <ellipse cx="300" cy="525" rx="190" ry="20" fill="#d5cbc0" opacity="0.7"/>
+  <!-- Hardcover Book Stack -->
+  <rect x="130" y="390" width="340" height="110" rx="10" fill="#18181b"/>
+  <rect x="150" y="405" width="310" height="80" rx="4" fill="#fbf9f6"/>
+  <rect x="155" y="290" width="300" height="100" rx="10" fill="#c26d4a"/>
+  <rect x="175" y="305" width="270" height="70" rx="4" fill="#fbf9f6"/>
+  <rect x="175" y="195" width="260" height="95" rx="10" fill="#4a5d4e"/>
+  <rect x="195" y="210" width="230" height="65" rx="4" fill="#fbf9f6"/>
+  <line x1="220" y1="242" x2="380" y2="242" stroke="#4a5d4e" stroke-width="6" stroke-linecap="round"/>
+</svg>

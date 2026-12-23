@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}Razorpay Test Sandbox — {{ order.order_number }} | Ayodhya Fashion{% endblock %}
+
+{% block content %}
+<div class="upi-gateway-shell">
+  <div class="upi-gateway-card">
+    <div class="upi-timer-banner">
+      <div>
+        <span class="eyebrow" style="color: #e6a88c;">Razorpay Payment Sandbox (Test Mode)</span>
+        <h1 style="font-family: var(--font-serif); font-size: 30px; margin: 4px 0 0;">
+          Ayodhya Fashion &mdash; ₹{{ order.total|floatformat:2 }}
+        </h1>
+        <span style="font-size: 13px; color: #d6d3d1;">Order {{ order.order_number }} &middot; Key: {{ razorpay_key }}</span>
+      </div>
+      <span class="status-pill paid">Test Sandbox</span>
+    </div>
+
+    <div style="padding: 32px; display: grid; gap: 18px;">
+      <p style="margin: 0; color: var(--ink-secondary); font-size: 14px;">
+        This test-mode Razorpay gateway requires explicit payment authorization before confirming order <strong>{{ order.order_number }}</strong>. No real money is charged.
+      </p>
+
+      <div style="padding: 16px; border-radius: var(--radius-md); background: var(--bg-stone); border: 1px solid var(--border); font-size: 14px;">
+        <strong>Customer:</strong> {{ order.full_name }} ({{ order.email }}, {{ order.phone }})<br>
+        <strong>Payable Amount:</strong> ₹{{ order.total|floatformat:2 }}
+      </div>
+
+      <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+        <form method="post" style="flex: 1;">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="authorize">
+          <button type="submit" class="btn btn-primary" style="width: 100%;">Authorize Test Payment &mdash; ₹{{ order.total|floatformat:2 }}</button>
+        </form>
+        <form method="post" style="flex: 1;">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="fail">
+          <button type="submit" class="btn btn-outline" style="width: 100%;">Simulate Failure &amp; Return to Checkout</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

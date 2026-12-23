@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Seller Orders | Seller Dashboard{% endblock %}
+
+{% block content %}
+<section class="catalog-header">
+  <div class="container">
+    <span class="eyebrow">{{ seller.store_name }}</span>
+    <h1 class="display-title" style="font-size: clamp(30px, 4vw, 42px); margin-top: 6px;">Orders &amp; Fulfillment</h1>
+    <p style="color: var(--ink-secondary); font-size: 14px; margin: 6px 0 0;">Showing only order items belonging to your store. You may advance orders through permitted processing statuses.</p>
+  </div>
+</section>
+
+<div class="container" style="padding: 24px 24px 72px;">
+  {% include "seller_dashboard/_nav.html" %}
+
+  <div class="panel-card">
+    <div class="data-table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Order</th><th>Customer</th><th>Your Items</th><th>Your Subtotal</th><th>Status</th><th>Update</th></tr>
+        </thead>
+        <tbody>
+          {% for row in order_rows %}
+            <tr>
+              <td><strong>{{ row.order.order_number }}</strong><br><span style="font-size: 11px; color: var(--ink-muted);">{{ row.order.created_at|date:"M d, Y" }}</span></td>
+              <td>{{ row.order.city }}, {{ row.order.postal_code }}</td>
+              <td>
+                {% for it in row.items %}
+                  <div style="font-size: 13px;">{{ it.quantity }} &times; {{ it.product_name }} (₹{{ it.line_total|floatformat:2 }})</div>
+                {% endfor %}
+              </td>
+              <td><strong>₹{{ row.seller_subtotal|floatformat:2 }}</strong></td>
+              <td><span class="status-pill">{{ row.order.get_status_display }}</span></td>
+              <td>
+                {% if row.allowed_next_choices %}
+                  <form action="{% url 'store:seller_order_update_status' row.order.order_number %}" method="post" style="display: flex; gap: 6px;">
+                    {% csrf_token %}
+                    <select name="status" class="select-input" style="padding: 5px 8px; font-size: 12px;">
+                      {% for code, label in row.allowed_next_choices %}
+                        <option value="{{ code }}">{{ label }}</option>
+                      {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-primary btn-sm" style="padding: 5px 10px;">Update</button>
+                  </form>
+                {% else %}
+                  <span style="font-size: 12px; color: var(--ink-muted);">No further seller actions</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6">No customer orders contain your products yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+
+{% block title %}{% if active_category %}{{ active_category.name }} — {% endif %}Catalog | Ayodhya Fashion{% endblock %}
+
+{% block content %}
+<section class="catalog-header">
+  <div class="container">
+    <span class="eyebrow">Ayodhya Fashion Marketplace &middot; Demo Sample Catalog</span>
+    <h1 class="display-title" style="font-size: clamp(34px, 4.2vw, 52px); margin-top: 8px;">
+      {% if deals_only %}Best Discounted Deals{% elif offers_only %}Today's Limited Period Offers{% elif active_brand %}{{ active_brand.name }}{% elif active_category %}{{ active_category.name }}{% else %}All Marketplace Products{% endif %}
+    </h1>
+    <p style="color: var(--ink-secondary); max-width: 65ch; margin: 10px 0 0;">
+      Showing <strong>{{ total_count }}</strong> sample products{% if query %} for "<strong>{{ query }}</strong>"{% endif %}. Filter by category, brand, price range, rating, discount, and availability.
+    </p>
+  </div>
+</section>
+
+<section class="container" style="padding-bottom: 64px;">
+  <!-- Main Product Grid -->
+  <div class="catalog-main">
+    <div class="catalog-toolbar">
+      <div class="pill-group">
+        {% if available_sub_types %}
+          <a href="{% url 'store:catalog' %}?category={{ active_category_slug }}" class="filter-pill {% if not active_sub_type %}is-active{% endif %}">All {{ active_category.name }}</a>
+          {% for st in available_sub_types %}
+            <a href="{% url 'store:catalog' %}?category={{ active_category_slug }}&type={{ st|urlencode }}" class="filter-pill {% if active_sub_type|lower == st|lower %}is-active{% endif %}">{{ st }}</a>
+          {% endfor %}
+        {% else %}
+          <a href="{% url 'store:catalog' %}" class="filter-pill {% if not active_category_slug %}is-active{% endif %}">All</a>
+          {% for cat in categories|slice:":5" %}
+            <a href="{% url 'store:catalog' %}?category={{ cat.slug }}" class="filter-pill {% if active_category_slug == cat.slug %}is-active{% endif %}">{{ cat.name }}</a>
+          {% endfor %}
+        {% endif %}
+      </div>
+
+      <div class="catalog-toolbar-controls">
+        <button
+          type="button"
+          id="catalog-filter-toggle"
+          class="filter-toggle-btn {% if active_filter_count %}has-active{% endif %}"
+          aria-expanded="false"
+          aria-controls="catalog-filter-panel"
+          aria-haspopup="dialog"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="4" y1="6" x2="20" y2="6"></line>
+            <line x1="7" y1="12" x2="17" y2="12"></line>
+            <line x1="10" y1="18" x2="14" y2="18"></line>
+          </svg>
+          <span>Filter</span>
+          {% if active_filter_count %}
+            <span class="filter-count-badge" aria-label="{{ active_filter_count }} active filters">{{ active_filter_count }}</span>
+          {% endif %}
+        </button>
+
+        <form method="get" action="{% url 'store:catalog' %}" class="catalog-sort-form">
+          <input type="hidden" name="category" value="{{ active_category_slug }}">
+          <input type="hidden" name="brand" value="{{ active_brand_slug }}">
+          <input type="hidden" name="type" value="{{ active_sub_type }}">
+          <input type="hidden" name="q" value="{{ query }}">
+          <input type="hidden" name="min_price" value="{{ min_price }}">
+          <input type="hidden" name="max_price" value="{{ max_price }}">
+          <input type="hidden" name="min_rating" value="{{ min_rating }}">
+          <input type="hidden" name="min_discount" value="{{ min_discount }}">
+          {% if in_stock_only %}<input type="hidden" name="in_stock" value="1">{% endif %}
+          {% if offers_only %}<input type="hidden" name="offers" value="1">{% endif %}
+          {% if deals_only %}<input type="hidden" name="deals" value="1">{% endif %}
+          {% if show_all %}<input type="hidden" name="all" value="1">{% endif %}
+          <select name="sort" class="select-input catalog-sort-select" onchange="this.form.submit()" aria-label="Sort products">
+            <option value="popularity" {% if sort_by == 'popularity' %}selected{% endif %}>Sort: Popularity</option>
+            <option value="discount" {% if sort_by == 'discount' %}selected{% endif %}>Biggest Discount</option>
+            <option value="price_asc" {% if sort_by == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+            <option value="price_desc" {% if sort_by == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
+            <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>Newest First</option>
+            <option value="featured" {% if sort_by == 'featured' %}selected{% endif %}>Featured</option>
+          </select>
+        </form>
+      </div>
+    </div>
+
+    {% if products %}
+      <div class="product-grid" style="grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));">
+        {% for product in products %}
+          {% include "store/_product_card.html" %}
+        {% endfor %}
+      </div>
+
+      {% if page_obj.has_other_pages %}
+        <div class="catalog-pagination" style="display: flex; justify-content: center; gap: 10px; margin-top: 40px;">
+          {% if page_obj.has_previous %}
+            <a href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}" class="btn btn-outline btn-sm">Previous</a>
+          {% endif %}
+          <span style="display: inline-flex; align-items: center; padding: 0 12px; font-size: 13px; color: var(--ink-secondary);">
+            Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+          </span>
+          {% if page_obj.has_next %}
+            <a href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}" class="btn btn-outline btn-sm">Next</a>
+          {% endif %}
+        </div>
+      {% endif %}
+    {% else %}
+      <div class="panel-card" style="text-align: center; padding: 56px 24px;">
+        <h2 style="font-family: var(--font-serif); font-size: 28px; margin: 0 0 8px;">No matching products found</h2>
+        <p style="color: var(--ink-secondary); margin: 0 0 20px;">Try clearing a filter or searching another brand or category.</p>
+        <a href="{{ clear_filters_url }}" class="btn btn-primary btn-sm">Reset Filters</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- Click-to-open Filter Drawer (Desktop: side drawer, Mobile: bottom sheet) -->
+<div id="catalog-filter-backdrop" class="filter-drawer-backdrop" aria-hidden="true"></div>
+<aside
+  id="catalog-filter-panel"
+  class="filter-drawer-panel"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="catalog-filter-title"
+  aria-hidden="true"
+  hidden
+>
+  <div class="filter-drawer-header">
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <h2 id="catalog-filter-title" class="filter-drawer-title">Filters</h2>
+      {% if active_filter_count %}
+        <span class="filter-count-badge" aria-label="{{ active_filter_count }} active filters">{{ active_filter_count }}</span>
+      {% endif %}
+    </div>
+    <button type="button" id="catalog-filter-close" class="icon-btn" aria-label="Close filters">&times;</button>
+  </div>
+
+  <form method="get" action="{% url 'store:catalog' %}" id="catalog-filter-form" class="filter-drawer-form">
+    <div class="filter-drawer-body">
+      <div class="form-field">
+        <label for="cat-filter">Category</label>
+        <select id="cat-filter" name="category" class="select-input">
+          <option value="">All Categories</option>
+          {% for cat in categories %}
+            <option value="{{ cat.slug }}" {% if active_category_slug == cat.slug %}selected{% endif %}>{{ cat.name }} ({{ cat.active_count }})</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-field">
+        <label for="brand-filter">Brand</label>
+        <select id="brand-filter" name="brand" class="select-input">
+          <option value="">All Brands</option>
+          {% for b in brands %}
+            <option value="{{ b.slug }}" {% if active_brand_slug == b.slug %}selected{% endif %}>{{ b.name }} ({{ b.active_count }})</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-field">
+        <label>Price Range (₹)</label>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <input type="number" name="min_price" value="{{ min_price }}" placeholder="Min ₹" class="text-input" style="padding: 8px;" min="0" inputmode="numeric" aria-label="Minimum price">
+          <input type="number" name="max_price" value="{{ max_price }}" placeholder="Max ₹" class="text-input" style="padding: 8px;" min="0" inputmode="numeric" aria-label="Maximum price">
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label for="rating-filter">Customer Rating</label>
+        <select id="rating-filter" name="min_rating" class="select-input">
+          <option value="">Any Rating</option>
+          <option value="4" {% if min_rating == '4' %}selected{% endif %}>4&#9733; &amp; above</option>
+          <option value="3" {% if min_rating == '3' %}selected{% endif %}>3&#9733; &amp; above</option>
+        </select>
+      </div>
+
+      <div class="form-field">
+        <label for="discount-filter">Minimum Discount</label>
+        <select id="discount-filter" name="min_discount" class="select-input">
+          <option value="">Any Discount</option>
+          <option value="10" {% if min_discount == '10' %}selected{% endif %}>10% OFF or more</option>
+          <option value="25" {% if min_discount == '25' %}selected{% endif %}>25% OFF or more</option>
+          <option value="40" {% if min_discount == '40' %}selected{% endif %}>40% OFF or more</option>
+        </select>
+      </div>
+
+      <div class="form-field">
+        <label for="search-side">Keyword Search</label>
+        <input id="search-side" type="search" name="q" value="{{ query }}" placeholder="iPhone, shirt, AC, sofa..." class="text-input">
+      </div>
+
+      <label class="filter-check-row">
+        <input type="checkbox" name="in_stock" value="1" {% if in_stock_only %}checked{% endif %}>
+        <span>Exclude Out of Stock</span>
+      </label>
+
+      <label class="filter-check-row">
+        <input type="checkbox" name="offers" value="1" {% if offers_only %}checked{% endif %}>
+        <span>Limited Period Offers Only</span>
+      </label>
+
+      <input type="hidden" name="sort" value="{{ sort_by }}">
+      {% if deals_only %}<input type="hidden" name="deals" value="1">{% endif %}
+      {% if show_all %}<input type="hidden" name="all" value="1">{% endif %}
+    </div>
+
+    <div class="filter-drawer-footer">
+      <a href="{{ clear_filters_url }}" class="btn btn-outline btn-sm">Clear All</a>
+      <button type="submit" class="btn btn-primary btn-sm">Apply Filters</button>
+    </div>
+  </form>
+</aside>
+{% endblock %}

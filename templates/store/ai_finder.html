@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}AI Shopping Assistant | Ayodhya Fashion{% endblock %}
+
+{% block content %}
+<section class="catalog-header">
+  <div class="container">
+    <span class="ai-pill">&#10024; AI Product Recommendation Engine</span>
+    <h1 class="display-title" style="font-size: clamp(34px, 4.2vw, 52px); margin-top: 10px;">
+      Smart AI Product Finder
+    </h1>
+    <p style="color: var(--ink-secondary); max-width: 64ch; margin: 10px 0 0;">
+      Enter your need, occasion, or budget in plain language. Our recommendation engine parses intent, synonyms, categories, and price constraints to rank the best matches.
+    </p>
+
+    <form method="get" action="{% url 'store:ai_finder' %}" class="ai-prompt-form" style="margin-top: 22px;">
+      <input type="text" name="prompt" value="{{ prompt }}" placeholder="e.g. 'Minimalist desk setup under ₹15,000' or 'Gift for fitness lover'" aria-label="AI shopping prompt">
+      <select name="category" aria-label="Filter by category">
+        <option value="">All Categories</option>
+        {% for cat in categories %}
+          <option value="{{ cat.slug }}" {% if category_slug == cat.slug %}selected{% endif %}>{{ cat.name }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-primary">Ask AI</button>
+    </form>
+
+    <div class="ai-sample-chips">
+      {% for sample in sample_prompts %}
+        <a href="{% url 'store:ai_finder' %}?prompt={{ sample|urlencode }}" class="ai-chip">{{ sample }}</a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="container" style="padding: 36px 24px 64px;">
+  {% if prompt %}
+    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 24px;">
+      <div>
+        <span class="eyebrow">AI Results</span>
+        <h2 style="font-family: var(--font-serif); font-size: 28px; margin: 4px 0 0;">
+          {% if recommendations %}
+            Top {{ recommendations|length }} match{{ recommendations|length|pluralize:"es" }} for "{{ prompt }}"
+          {% else %}
+            No exact matches for "{{ prompt }}"
+          {% endif %}
+        </h2>
+      </div>
+      {% if max_budget %}
+        <span class="status-pill paid">Detected Budget Cap: ₹{{ max_budget|floatformat:0 }}</span>
+      {% endif %}
+    </div>
+  {% else %}
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">Personalized Baseline</span>
+        <h2 class="section-title">Recommended from your studio activity</h2>
+      </div>
+    </div>
+  {% endif %}
+
+  {% if recommendations %}
+    <div class="product-grid">
+      {% for rec in recommendations %}
+        <div>
+          {% include "store/_product_card.html" with product=rec.product %}
+          <div class="ai-reason-bar">
+            <span>{{ rec.reason }}</span>
+            <strong style="color: var(--accent);">{{ rec.match_pct }}% match</strong>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="panel-card" style="text-align: center; padding: 48px 24px;">
+      <h3 style="font-family: var(--font-serif); font-size: 28px; margin: 0 0 8px;">Try broadening your prompt or budget</h3>
+      <p style="color: var(--ink-secondary); margin: 0 0 20px;">For example, try "laptop and headphones" or "gift under ₹5,000".</p>
+      <a href="{% url 'store:catalog' %}" class="btn btn-primary btn-sm">Browse All Categories</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

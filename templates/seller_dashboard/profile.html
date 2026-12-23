@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}Store Profile | Seller Dashboard{% endblock %}
+
+{% block content %}
+<section class="catalog-header">
+  <div class="container">
+    <span class="eyebrow">Store Settings &middot; {{ seller.get_approval_status_display }}</span>
+    <h1 class="display-title" style="font-size: clamp(30px, 4vw, 42px); margin-top: 6px;">{{ seller.store_name }}</h1>
+  </div>
+</section>
+
+<div class="container" style="padding: 24px 24px 72px; max-width: 720px;">
+  {% include "seller_dashboard/_nav.html" %}
+
+  <form method="post" class="panel-card form-grid">
+    {% csrf_token %}
+    {% for field in form %}
+      <div class="form-field {% if field.name in 'store_description business_address' %}full{% endif %}">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.errors %}<span class="field-error">{{ field.errors|join:", " }}</span>{% endif %}
+      </div>
+    {% endfor %}
+    <div class="form-field full">
+      <button type="submit" class="btn btn-primary">Save Store Profile</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Seller Dashboard | Ayodhya Fashion Store{% endblock %}
+
+{% block content %}
+<section class="catalog-header">
+  <div class="container" style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px;">
+    <div>
+      <span class="eyebrow">Approved Seller Portal</span>
+      <h1 class="display-title" style="font-size: clamp(30px, 4vw, 44px); margin-top: 6px;">{{ seller.store_name }}</h1>
+    </div>
+    <a href="{% url 'store:seller_product_add' %}" class="btn btn-primary btn-sm">+ Add New Product</a>
+  </div>
+</section>
+
+<div class="container" style="padding: 24px 24px 72px; display: grid; gap: 22px;">
+  {% include "seller_dashboard/_nav.html" %}
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <span class="eyebrow">Store Earnings</span>
+      <div class="kpi-val">₹{{ total_earnings|floatformat:0 }}</div>
+    </div>
+    <div class="kpi-card">
+      <span class="eyebrow">Orders (Your Items)</span>
+      <div class="kpi-val">{{ total_orders }}</div>
+    </div>
+    <div class="kpi-card">
+      <span class="eyebrow">Units Sold</span>
+      <div class="kpi-val">{{ total_units }}</div>
+    </div>
+    <div class="kpi-card">
+      <span class="eyebrow">Active Products</span>
+      <div class="kpi-val">{{ active_products }} / {{ total_products }}</div>
+    </div>
+    <div class="kpi-card">
+      <span class="eyebrow">Avg Rating</span>
+      <div class="kpi-val">{% if avg_rating %}{{ avg_rating }}&#9733;{% else %}—{% endif %}</div>
+    </div>
+  </div>
+
+  <div class="two-col-layout" style="padding: 0;">
+    <div class="panel-card">
+      <span class="eyebrow">Recent Orders</span>
+      <h2 style="font-family: var(--font-serif); font-size: 24px; margin: 4px 0 14px;">Orders Containing Your Products</h2>
+      {% if recent_orders %}
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Order</th><th>Items</th><th>Your Subtotal</th><th>Status</th></tr></thead>
+            <tbody>
+              {% for row in recent_orders %}
+                <tr>
+                  <td><strong>{{ row.order.order_number }}</strong></td>
+                  <td>{{ row.items|length }} item{{ row.items|length|pluralize }}</td>
+                  <td>₹{{ row.seller_subtotal|floatformat:2 }}</td>
+                  <td><span class="status-pill">{{ row.order.get_status_display }}</span></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p style="color: var(--ink-muted); font-size: 14px;">No orders for your products yet.</p>
+      {% endif %}
+    </div>
+
+    <div class="panel-card">
+      <span class="eyebrow">Inventory Alerts</span>
+      <h2 style="font-family: var(--font-serif); font-size: 24px; margin: 4px 0 14px;">Low Stock (&le; 5)</h2>
+      {% for p in low_stock %}
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px;">
+          <span>{{ p.name }}</span>
+          <a href="{% url 'store:seller_product_edit' p.id %}" class="status-pill">{{ p.stock }} left &middot; Edit</a>
+        </div>
+      {% empty %}
+        <p style="color: var(--ink-muted); font-size: 14px;">Stock levels look healthy.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

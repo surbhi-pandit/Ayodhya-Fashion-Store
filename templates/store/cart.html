@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Your Bag | Ayodhya Fashion{% endblock %}
+
+{% block content %}
+<section class="catalog-header">
+  <div class="container">
+    <span class="eyebrow">Shopping Cart</span>
+    <h1 class="display-title" style="font-size: clamp(34px, 4vw, 48px); margin-top: 8px;">Your Bag ({{ cart|length }})</h1>
+  </div>
+</section>
+
+<div class="container">
+  {% if cart|length > 0 %}
+    <div class="two-col-layout">
+      <div class="panel-card">
+        {% for item in cart %}
+          <div class="cart-row">
+            <a href="{{ item.product.get_absolute_url }}" class="cart-thumb">
+              <img src="{{ item.product.thumbnail_url }}" alt="{{ item.product.name }}">
+            </a>
+            <div>
+              <span class="product-cat">{{ item.product.brand.name|default:item.product.category.name }}</span>
+              <a href="{{ item.product.get_absolute_url }}" style="font-family: var(--font-serif); font-size: 22px; font-weight: 600; display: block;">
+                {{ item.product.name }}
+              </a>
+              <span style="font-size: 13px; color: var(--ink-muted);">₹{{ item.price }} each</span>
+
+              <div style="display: flex; align-items: center; gap: 12px; margin-top: 12px; flex-wrap: wrap;">
+                <form action="{% url 'store:cart_update' item.product.id %}" method="post" style="display: inline-flex; align-items: center; gap: 8px;">
+                  {% csrf_token %}
+                  <input type="number" name="quantity" value="{{ item.quantity }}" min="0" max="{{ item.product.stock }}" class="text-input" style="width: 72px; padding: 6px 10px;">
+                  <button type="submit" class="btn btn-outline btn-sm">Update</button>
+                </form>
+
+                <form action="{% url 'store:cart_remove' item.product.id %}" method="post" style="display: inline;">
+                  {% csrf_token %}
+                  <button type="submit" style="background: none; border: none; color: var(--ink-muted); font-size: 13px; text-decoration: underline; cursor: pointer;">
+                    Remove
+                  </button>
+                </form>
+              </div>
+            </div>
+            <div style="text-align: right;">
+              <strong style="font-size: 16px;">₹{{ item.line_total|floatformat:2 }}</strong>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <aside class="panel-card">
+        <span class="eyebrow">Order Summary</span>
+        <h2 style="font-family: var(--font-serif); font-size: 28px; margin: 6px 0 18px;">Price Breakdown</h2>
+
+        <p style="font-size: 13px; color: var(--ink-secondary); margin: 0;">
+          {% if cart.amount_to_free_shipping <= 0 %}
+            Complimentary standard shipping unlocked.
+          {% else %}
+            Add ₹{{ cart.amount_to_free_shipping|floatformat:2 }} more for free standard shipping.
+          {% endif %}
+        </p>
+        <div class="progress-track">
+          <div class="progress-fill" style="width: {{ cart.free_shipping_progress }}%;"></div>
+        </div>
+
+        <form action="{% url 'store:cart_set_delivery' %}" method="post" style="margin-bottom: 16px;">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{% url 'store:cart_detail' %}">
+          <label style="display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-muted); margin-bottom: 6px;">Delivery Option</label>
+          <select name="delivery_option" class="select-input" style="width: 100%;" onchange="this.form.submit()">
+            <option value="standard" {% if cart.delivery_option == 'standard' %}selected{% endif %}>Standard Delivery (Free over ₹5,000)</option>
+            <option value="express" {% if cart.delivery_option == 'express' %}selected{% endif %}>Express 1–2 Day Delivery (₹149)</option>
+          </select>
+        </form>
+
+        <form action="{% url 'store:cart_apply_promo' %}" method="post" style="display: flex; gap: 8px; margin-bottom: 12px;">
+          {% csrf_token %}
+          <input type="text" name="promo_code" value="{{ cart.promo_code }}" placeholder="Coupon (AYODHYA10 / FLAT500)" class="text-input" style="flex: 1;">
+          <button type="submit" class="btn btn-outline btn-sm">Apply</button>
+        </form>
+
+        {% if available_coupons %}
+          <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px;">
+            {% for c in available_coupons %}
+              <form action="{% url 'store:cart_apply_promo' %}" method="post" style="display:inline;">
+                {% csrf_token %}
+                <input type="hidden" name="promo_code" value="{{ c.code }}">
+                <button type="submit" class="ai-chip" title="{{ c.description }}">{{ c.code }}</button>
+              </form>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <div class="summary-row"><span>Subtotal</span><span>₹{{ cart.subtotal|floatformat:2 }}</span></div>
+        {% if cart.discount_amount > 0 %}
+          <div class="summary-row" style="color: var(--olive);"><span>Coupon ({{ cart.promo_code }})</span><span>-₹{{ cart.discount_amount|floatformat:2 }}</span></div>
+        {% endif %}
+        <div class="summary-row">
+          <span>Delivery Charges</span>
+          <span>{% if cart.shipping_cost == 0 %}Complimentary{% else %}₹{{ cart.shipping_cost|floatformat:2 }}{% endif %}</span>
+        </div>
+        <div class="summary-row total"><span>Final Amount</span><span>₹{{ cart.total|floatformat:2 }}</span></div>
+
+        <a href="{% url 'store:checkout' %}" class="btn btn-primary" style="width: 100%; margin-top: 16px;">Proceed to Checkout</a>
+        <a href="{% url 'store:catalog' %}" class="btn btn-outline" style="width: 100%; margin-top: 10px;">Continue Shopping</a>
+      </aside>
+    </div>
+  {% else %}
+    <div class="panel-card" style="text-align: center; padding: 64px 24px; margin: 40px 0 64px;">
+      <h2 style="font-family: var(--font-serif); font-size: 32px; margin: 0 0 10px;">Your shopping bag is empty</h2>
+      <p style="color: var(--ink-secondary); margin: 0 0 24px;">Browse smartphones, laptops, fashion, or check your saved wishlist items.</p>
+      <div style="display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;">
+        <a href="{% url 'store:catalog' %}" class="btn btn-primary">Explore Marketplace</a>
+        <a href="{% url 'store:wishlist' %}" class="btn btn-outline">View Wishlist ({{ wishlist_count }})</a>
+      </div>
+    </div>
+  {% endif %}
+
+  {% if ai_companions %}
+    <section class="section-block" style="border-top: 1px solid var(--border); padding-top: 40px;">
+      <div class="section-heading">
+        <div>
+          <span class="ai-pill">&#10024; AI Bag Companions</span>
+          <h2 class="section-title" style="margin-top: 8px;">Recommended additions for your bag</h2>
+        </div>
+      </div>
+      <div class="product-grid">
+        {% for rec in ai_companions %}
+          <div>
+            {% include "store/_product_card.html" with product=rec.product %}
+            <div class="ai-reason-bar">
+              <span>{{ rec.reason }}</span>
+              <strong style="color: var(--accent);">{{ rec.match_pct }}% match</strong>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

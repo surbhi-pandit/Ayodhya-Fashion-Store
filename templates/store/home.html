@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Ayodhya Fashion — Online Marketplace &amp; AI Shopping{% endblock %}
+
+{% block content %}
+<section class="hero-section">
+  <div class="container">
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <span class="eyebrow">Ayodhya Fashion &middot; Full-Stack Marketplace (Demo Catalog)</span>
+        <h1 class="display-title">Smartphones, laptops, fashion &amp; home.</h1>
+        <p class="hero-lead">
+          Explore 75+ sample products across iPhone 17, Samsung Galaxy, MacBooks, Smart TVs, Smartwatches, Home Appliances, Men's &amp; Women's Fashion, Furniture, and Groceries.
+        </p>
+        <div class="hero-ctas">
+          <a href="{% url 'store:catalog' %}" class="btn btn-primary">Shop All Categories</a>
+          <a href="{% url 'store:catalog' %}?offers=1" class="btn btn-accent">Today's Deals</a>
+          <a href="{% url 'store:ai_finder' %}" class="btn btn-outline">AI Shopping Finder</a>
+        </div>
+        <div class="hero-metrics">
+          <div>
+            <div class="metric-val">8</div>
+            <div class="metric-label">Major shopping categories</div>
+          </div>
+          <div>
+            <div class="metric-val">24+ Brands</div>
+            <div class="metric-label">Apple, Samsung, HP, Sony, Nike &amp; more</div>
+          </div>
+          <div>
+            <div class="metric-val">5% Back</div>
+            <div class="metric-label">Ayodhya Rewards on paid orders</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <div class="hero-frame">
+          <img src="{% static 'store/images/hero-studio.jpg' %}" alt="Ayodhya Fashion curated marketplace">
+        </div>
+        <div class="hero-floating-card">
+          <span>UPI &bull; Cards &bull; Net Banking &bull; Razorpay &bull; COD</span>
+          <strong>Delivering to {{ delivery_city }} ({{ delivery_pincode }})</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Quick Search Shortcuts -->
+<section class="container" style="padding-bottom: 18px;">
+  <div data-pwa-hide-installed class="pwa-install-banner" style="margin-bottom: 18px;">
+    <div class="pwa-install-banner-left">
+      <img src="{% static 'pwa/icons/icon-192.png' %}" alt="Ayodhya Fashion Logo" class="pwa-install-icon" width="48" height="48">
+      <div class="pwa-install-copy">
+        <strong>Install Ayodhya Fashion App</strong>
+        <span>Shop faster in full-screen standalone mode right from your Android home screen.</span>
+      </div>
+    </div>
+    <div class="pwa-install-actions">
+      <button type="button" data-pwa-install-btn class="btn btn-primary btn-sm pwa-install-btn">
+        Install App
+      </button>
+    </div>
+  </div>
+
+  <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px;">
+    <span style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-muted); margin-right: 4px;">Quick Browse:</span>
+    <a href="{% url 'store:catalog' %}?q=iphone" class="ai-chip">iPhone 17</a>
+    <a href="{% url 'store:catalog' %}?q=samsung" class="ai-chip">Samsung Galaxy</a>
+    <a href="{% url 'store:catalog' %}?category=laptops-computers" class="ai-chip">MacBook &amp; Laptops</a>
+    <a href="{% url 'store:catalog' %}?category=smartwatches-wearables" class="ai-chip">Smartwatches</a>
+    <a href="{% url 'store:catalog' %}?category=fashion-lifestyle&type=Men%27s+Shirt" class="ai-chip">Men's Shirt</a>
+    <a href="{% url 'store:catalog' %}?category=fashion-lifestyle&type=Men%27s+Pant" class="ai-chip">Men's Pant</a>
+    <a href="{% url 'store:catalog' %}?category=fashion-lifestyle&type=Men%27s+T-Shirt" class="ai-chip">Men's T-Shirt</a>
+    <a href="{% url 'store:catalog' %}?category=fashion-lifestyle&type=Men%27s+Lower" class="ai-chip">Men's Lower</a>
+    <a href="{% url 'store:catalog' %}?category=electronics&type=Smart+TVs" class="ai-chip">Smart TVs</a>
+    <a href="{% url 'store:catalog' %}?category=home-kitchen-appliances&type=Refrigerators" class="ai-chip">Refrigerators</a>
+  </div>
+</section>
+
+<!-- Shop by Category (8 Major Categories) -->
+<section class="section-block" style="padding-top: 16px;">
+  <div class="container">
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">Shop by Category</span>
+        <h2 class="section-title">All 8 marketplace departments</h2>
+      </div>
+      <a href="{% url 'store:catalog' %}" class="btn btn-outline btn-sm">View Full Catalog</a>
+    </div>
+
+    <div class="category-strip">
+      {% for cat in categories %}
+        <a href="{{ cat.get_absolute_url }}" class="category-card">
+          <div class="category-card-top">
+            <h3 style="font-size: 20px;">{{ cat.name }}</h3>
+            <span class="category-count">{{ cat.active_count }}</span>
+          </div>
+          <p>{{ cat.tagline }}</p>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Trending Products Carousel (Demo Sample Data) -->
+{% if trending_products %}
+<section class="section-block" style="padding-top: 10px;">
+  <div class="container">
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">Trending Showcase &middot; Demo Sample Data</span>
+        <h2 class="section-title">Popular smartphones, laptops, watches &amp; TVs</h2>
+      </div>
+      <a href="{% url 'store:catalog' %}?sort=popularity" class="btn btn-outline btn-sm">See All Popular</a>
+    </div>
+
+    <div class="carousel-track">
+      {% for product in trending_products %}
+        {% include "store/_product_card.html" %}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- Today's Deals / Limited Period Offer Banner -->
+{% if active_limited_offer %}
+<section class="section-block" style="padding-top: 12px;">
+  <div class="container">
+    <div class="offer-strip">
+      <div>
+        <span class="eyebrow" style="color: #e6a88c;">Today's Deals &middot; {{ active_limited_offer.badge_text }}</span>
+        <h2 style="font-family: var(--font-serif); font-size: clamp(28px, 3.2vw, 38px); margin: 4px 0 6px;">
+          {{ active_limited_offer.title }}
+        </h2>
+        <p style="margin: 0; font-size: 14px; color: #d6d3d1;">
+          {{ active_limited_offer.subtitle }}
+        </p>
+      </div>
+      <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
+        <div class="offer-timer-box">
+          <div>
+            <span style="display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; color: #d6d3d1;">Ends In</span>
+            <div class="offer-time-val" data-countdown-seconds="{{ active_limited_offer.seconds_remaining }}">18:00:00</div>
+          </div>
+        </div>
+        <a href="{% url 'store:catalog' %}?offers=1" class="btn btn-accent">Shop Today's Deals</a>
+      </div>
+    </div>
+
+    {% if limited_offer_products %}
+      <div class="product-grid">
+        {% for product in limited_offer_products %}
+          {% include "store/_product_card.html" %}
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
+<!-- Best Sellers Section -->
+{% if bestseller_products %}
+<section class="section-block">
+  <div class="container">
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">Best Sellers &middot; Demo Catalog</span>
+        <h2 class="section-title">Top-rated picks across categories</h2>
+      </div>
+      <a href="{% url 'store:catalog' %}?sort=popularity" class="btn btn-outline btn-sm">Shop Best Sellers</a>
+    </div>
+    <div class="product-grid">
+      {% for product in bestseller_products|slice:":4" %}
+        {% include "store/_product_card.html" %}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- AI Recommended Products -->
+{% if ai_picks %}
+<section class="section-block">
+  <div class="container">
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">&#10024; Recommended For You</span>
+        <h2 class="section-title">AI personalized recommendations</h2>
+      </div>
+      <a href="{% url 'store:ai_finder' %}" class="btn btn-outline btn-sm">Open AI Finder</a>
+    </div>
+
+    <div class="product-grid">
+      {% for rec in ai_picks %}
+        <div>
+          {% include "store/_product_card.html" with product=rec.product %}
+          <div class="ai-reason-bar">
+            <span>{{ rec.reason }}</span>
+            <strong style="color: var(--accent);">{{ rec.match_pct }}% match</strong>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- Recently Viewed Products -->
+{% if recently_viewed %}
+<section class="section-block">
+  <div class="container">
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">Continue Exploring</span>
+        <h2 class="section-title">Recently viewed products</h2>
+      </div>
+    </div>
+    <div class="product-grid">
+      {% for product in recently_viewed %}
+        {% include "store/_product_card.html" %}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- Featured Brands -->
+<section class="section-block">
+  <div class="container">
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">Official Demo Brands</span>
+        <h2 class="section-title">Shop by featured brand</h2>
+      </div>
+      <a href="{% url 'store:catalog' %}" class="btn btn-outline btn-sm">All Brands</a>
+    </div>
+    <div class="brand-grid">
+      {% for brand in featured_brands %}
+        <a href="{{ brand.get_absolute_url }}" class="brand-tile">{{ brand.name }}</a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard | Ayodhya Fashion{% endblock %}
+
+{% block content %}
+<section class="catalog-header">
+  <div class="container" style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px;">
+    <div>
+      <span class="eyebrow">Authorized Staff Only</span>
+      <h1 class="display-title" style="font-size: clamp(32px, 4vw, 46px); margin-top: 6px;">Marketplace Admin Dashboard</h1>
+    </div>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+      <a href="{% url 'store:admin_sellers_list' %}" class="btn btn-outline btn-sm">Sellers{% if pending_sellers %} ({{ pending_sellers }} pending){% endif %}</a>
+      <a href="{% url 'store:admin_customers_list' %}" class="btn btn-outline btn-sm">Customers</a>
+      <a href="{% url 'store:admin_product_add' %}" class="btn btn-primary btn-sm">+ Add New Product</a>
+      <a href="/admin/" class="btn btn-outline btn-sm">Django Admin</a>
+    </div>
+  </div>
+</section>
+
+<div class="container" style="padding: 28px 24px 72px; display: grid; gap: 28px;">
+  <!-- KPI Metrics -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <span class="eyebrow">Total Sales</span>
+      <div class="kpi-val">₹{{ total_sales|floatformat:0 }}</div>
+    </div>
+    <div class="kpi-card">
+      <span class="eyebrow">Total Orders</span>
+      <div class="kpi-val">{{ total_orders }}</div>
+    </div>
+    <div class="kpi-card">
+      <span class="eyebrow">Customers</span>
+      <div class="kpi-val">{{ total_customers }}</div>
+    </div>
+    <div class="kpi-card">
+      <span class="eyebrow">Sellers</span>
+      <div class="kpi-val">{{ total_sellers|default:0 }}</div>
+    </div>
+    <div class="kpi-card">
+      <span class="eyebrow">Pending Sellers</span>
+      <div class="kpi-val">{{ pending_sellers|default:0 }}</div>
+    </div>
+    <div class="kpi-card">
+      <span class="eyebrow">Products</span>
+      <div class="kpi-val">{{ total_products }}</div>
+    </div>
+    <div class="kpi-card">
+      <span class="eyebrow">Pending Returns</span>
+      <div class="kpi-val">{{ pending_returns }}</div>
+    </div>
+  </div>
+
+  <!-- Category Catalog & Revenue Chart + Low Stock Alerts -->
+  <div class="two-col-layout" style="padding: 0;">
+    <div class="panel-card">
+      <span class="eyebrow">Analytics</span>
+      <h2 style="font-family: var(--font-serif); font-size: 26px; margin: 4px 0 18px;">Catalog &amp; Revenue by Category</h2>
+      <div style="display: grid; gap: 12px;">
+        {% for bar in chart_bars %}
+          <div>
+            <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px;">
+              <strong>{{ bar.name }}</strong>
+              <span style="color: var(--ink-muted);">{{ bar.count }} products</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width: {{ bar.pct }}%;"></div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <span class="eyebrow">Inventory Alerts</span>
+      <h2 style="font-family: var(--font-serif); font-size: 26px; margin: 4px 0 16px;">Low Stock Products (&le; 5)</h2>
+      {% if low_stock_products %}
+        <div style="display: grid; gap: 10px;">
+          {% for lp in low_stock_products %}
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px;">
+              <span>{{ lp.name }}</span>
+              <a href="{% url 'store:admin_product_edit' lp.id %}" class="status-pill">{{ lp.stock }} left &middot; Edit</a>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p style="margin: 0; color: var(--ink-secondary); font-size: 14px;">All active products have healthy stock levels.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Orders Management -->
+  <div class="panel-card">
+    <span class="eyebrow">Orders &amp; Fulfillment</span>
+    <h2 style="font-family: var(--font-serif); font-size: 26px; margin: 4px 0 16px;">Recent Orders</h2>
+    <div class="data-table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Order</th><th>Customer</th><th>Payment</th><th>Total</th><th>Status</th><th>Update</th></tr>
+        </thead>
+        <tbody>
+          {% for o in recent_orders %}
+            <tr>
+              <td><a href="{{ o.get_absolute_url }}" style="font-weight: 700; text-decoration: underline;">{{ o.order_number }}</a></td>
+              <td>{{ o.full_name }}<br><span style="color: var(--ink-muted); font-size: 11px;">{{ o.email }}</span></td>
+              <td>{{ o.get_payment_method_display }}<br><span style="font-size: 11px;">{{ o.get_payment_status_display }}</span></td>
+              <td><strong>₹{{ o.total|floatformat:2 }}</strong></td>
+              <td><span class="status-pill">{{ o.get_status_display }}</span></td>
+              <td>
+                <form action="{% url 'store:admin_order_update' o.id %}" method="post" style="display: flex; gap: 6px;">
+                  {% csrf_token %}
+                  <select name="status" class="select-input" style="padding: 5px 8px; font-size: 12px;">
+                    {% for code, label in order_statuses %}
+                      <option value="{{ code }}" {% if o.status == code %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                  </select>
+                  <button type="submit" class="btn btn-primary btn-sm" style="padding: 5px 10px;">Save</button>
+                </form>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6">No orders placed yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Products Management -->
+  <div class="panel-card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+      <div>
+        <span class="eyebrow">Catalog Operations</span>
+        <h2 style="font-family: var(--font-serif); font-size: 26px; margin: 4px 0 0;">Manage Products (Latest 30)</h2>
+      </div>
+      <a href="{% url 'store:admin_product_add' %}" class="btn btn-accent btn-sm">+ Add Product</a>
+    </div>
+    <div class="data-table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Product</th><th>Brand / Category</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+          {% for p in products_list %}
+            <tr>
+              <td><strong>{{ p.name }}</strong><br><span style="font-size: 11px; color: var(--ink-muted);">{{ p.sku }}</span></td>
+              <td>{{ p.brand.name|default:"—" }} / {{ p.category.name }}</td>
+              <td>₹{{ p.price }}</td>
+              <td>{{ p.stock }}</td>
+              <td>{% if p.is_active %}<span class="status-pill paid">Active</span>{% else %}<span class="status-pill">Archived</span>{% endif %}</td>
+              <td style="display: flex; gap: 6px;">
+                <a href="{% url 'store:admin_product_edit' p.id %}" class="btn btn-outline btn-sm" style="padding: 4px 10px;">Edit</a>
+                <form action="{% url 'store:admin_product_delete' p.id %}" method="post">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-outline btn-sm" style="padding: 4px 10px;">Archive</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Returns, Coupons, Categories, Brands & Promotional Banners -->
+  <div class="two-col-layout" style="padding: 0;">
+    <div class="panel-card">
+      <span class="eyebrow">Coupons &amp; Discounts</span>
+      <h3 style="font-family: var(--font-serif); font-size: 24px; margin: 4px 0 14px;">Create Coupon</h3>
+      <form action="{% url 'store:admin_coupon_create' %}" method="post" style="display: grid; gap: 10px; margin-bottom: 18px;">
+        {% csrf_token %}
+        {{ coupon_form.as_p }}
+        <button type="submit" class="btn btn-primary btn-sm">Add Coupon</button>
+      </form>
+      {% for c in coupons %}
+        <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-top: 1px solid var(--border);">
+          <strong>{{ c.code }}</strong>
+          <span>{{ c.description }}</span>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="panel-card">
+      <span class="eyebrow">Promotional Banner</span>
+      <h3 style="font-family: var(--font-serif); font-size: 24px; margin: 4px 0 14px;">Add Limited Period Offer</h3>
+      <form action="{% url 'store:admin_offer_create' %}" method="post" style="display: grid; gap: 10px;">
+        {% csrf_token %}
+        {{ offer_form.as_p }}
+        <button type="submit" class="btn btn-accent btn-sm">Launch Banner</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="two-col-layout" style="padding: 0;">
+    <div class="panel-card">
+      <span class="eyebrow">Categories &amp; Brands</span>
+      <h3 style="font-family: var(--font-serif); font-size: 24px; margin: 4px 0 14px;">Quick Add Category / Brand</h3>
+      <form action="{% url 'store:admin_category_create' %}" method="post" style="display: grid; gap: 8px; margin-bottom: 18px;">
+        {% csrf_token %}
+        {{ category_form.as_p }}
+        <button type="submit" class="btn btn-outline btn-sm">Add Category</button>
+      </form>
+      <form action="{% url 'store:admin_brand_create' %}" method="post" style="display: grid; gap: 8px;">
+        {% csrf_token %}
+        {{ brand_form.as_p }}
+        <button type="submit" class="btn btn-outline btn-sm">Add Brand</button>
+      </form>
+    </div>
+
+    <div class="panel-card">
+      <span class="eyebrow">Returns &amp; Reviews Moderation</span>
+      <h3 style="font-family: var(--font-serif); font-size: 24px; margin: 4px 0 14px;">Returns &amp; Customer Reviews</h3>
+      {% if returns %}
+        {% for r in returns %}
+          <div style="padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px;">
+            <strong>{{ r.order.order_number }}</strong> ({{ r.get_request_type_display }}) &mdash; {{ r.status }}
+            <form action="{% url 'store:admin_return_update' r.id %}" method="post" style="display: flex; gap: 6px; margin-top: 6px;">
+              {% csrf_token %}
+              <select name="status" class="select-input" style="padding: 4px 8px; font-size: 12px;">
+                <option value="approved">Approve</option>
+                <option value="refunded">Mark Refunded</option>
+                <option value="rejected">Reject</option>
+              </select>
+              <button type="submit" class="btn btn-primary btn-sm" style="padding: 4px 10px;">Update</button>
+            </form>
+          </div>
+        {% endfor %}
+      {% else %}
+        <p style="font-size: 13px; color: var(--ink-muted);">No return requests yet.</p>
+      {% endif %}
+
+      <h4 class="footer-heading" style="margin-top: 18px;">Recent Product Reviews</h4>
+      {% for rev in reviews|slice:":6" %}
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-top: 1px solid var(--border); font-size: 12px;">
+          <span><strong>{{ rev.author_name }}</strong> on {{ rev.product.name }} ({{ rev.rating }}/5)</span>
+          <form action="{% url 'store:admin_review_toggle' rev.id %}" method="post">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline btn-sm" style="padding: 3px 8px; font-size: 11px;">
+              {% if rev.is_approved %}Hide{% else %}Approve{% endif %}
+            </button>
+          </form>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

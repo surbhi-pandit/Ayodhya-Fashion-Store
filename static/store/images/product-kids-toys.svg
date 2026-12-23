@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 660">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f6f2ec"/>
+      <stop offset="100%" stop-color="#ebe4da"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="660" fill="url(#bg)"/>
+  <ellipse cx="300" cy="535" rx="195" ry="20" fill="#d5cbc0" opacity="0.7"/>
+  <!-- Wooden Rainbow Montessori Arch -->
+  <path d="M120 510 A180 180 0 0 1 480 510 L440 510 A140 140 0 0 0 160 510 Z" fill="#c26d4a"/>
+  <path d="M162 510 A138 138 0 0 1 438 510 L400 510 A100 100 0 0 0 200 510 Z" fill="#d4a373"/>
+  <path d="M202 510 A98 98 0 0 1 398 510 L360 510 A60 60 0 0 0 240 510 Z" fill="#4a5d4e"/>
+  <path d="M242 510 A58 58 0 0 1 358 510 Z" fill="#e6d3b3"/>
+  <!-- Organic Knit Stack -->
+  <rect x="200" y="190" width="200" height="58" rx="18" fill="#4a5d4e"/>
+  <rect x="215" y="142" width="170" height="52" rx="16" fill="#d4a373"/>
+  <circle cx="300" cy="168" r="10" fill="#fbf9f6"/>
+</svg>

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Orders &amp; Tracking | Ayodhya Fashion{% endblock %}
+
+{% block content %}
+<section class="catalog-header">
+  <div class="container">
+    <span class="eyebrow">Client Care</span>
+    <h1 class="display-title" style="font-size: clamp(34px, 4vw, 48px); margin-top: 8px;">Orders &amp; Tracking</h1>
+  </div>
+</section>
+
+<div class="container">
+  <div class="two-col-layout">
+    <div class="panel-card">
+      <h2 style="font-family: var(--font-serif); font-size: 28px; margin: 0 0 16px;">
+        {% if user.is_authenticated %}Your Order History{% else %}Sign In for Full History{% endif %}
+      </h2>
+
+      {% if user.is_authenticated %}
+        {% if user_orders %}
+          <div style="display: grid; gap: 12px;">
+            {% for order in user_orders %}
+              <a href="{{ order.get_absolute_url }}" style="display: flex; justify-content: space-between; align-items: center; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-page);">
+                <div>
+                  <strong style="display: block;">{{ order.order_number }}</strong>
+                  <span style="font-size: 13px; color: var(--ink-muted);">{{ order.created_at|date:"M d, Y" }} &middot; {{ order.items.count }} item{{ order.items.count|pluralize }}</span>
+                </div>
+                <div style="text-align: right;">
+                  <span class="status-pill">{{ order.get_status_display }}</span>
+                  <strong style="display: block; margin-top: 6px;">₹{{ order.total|floatformat:2 }}</strong>
+                </div>
+              </a>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p style="color: var(--ink-secondary); margin: 0 0 16px;">You haven't placed any orders under this account yet.</p>
+          <a href="{% url 'store:catalog' %}" class="btn btn-outline btn-sm">Explore Objects</a>
+        {% endif %}
+      {% else %}
+        <p style="color: var(--ink-secondary); margin: 0 0 18px;">
+          Sign in to access all orders placed with your account, or use the lookup form on the right to inspect any guest order.
+        </p>
+        <div style="display: flex; gap: 10px;">
+          <a href="{% url 'store:login' %}" class="btn btn-primary btn-sm">Sign In</a>
+          <a href="{% url 'store:register' %}" class="btn btn-outline btn-sm">Create Account</a>
+        </div>
+      {% endif %}
+    </div>
+
+    <aside class="panel-card">
+      <span class="eyebrow">Guest Lookup</span>
+      <h2 style="font-family: var(--font-serif); font-size: 26px; margin: 6px 0 18px;">Track an Order</h2>
+      <form method="post" style="display: grid; gap: 14px;">
+        {% csrf_token %}
+        {% for field in lookup_form %}
+          <div class="form-field">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}<span class="field-error">{{ field.errors|join:", " }}</span>{% endif %}
+          </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary">Find Order</button>
+      </form>
+    </aside>
+  </div>
+</div>
+{% endblock %}

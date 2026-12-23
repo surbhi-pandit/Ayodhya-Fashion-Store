@@ -1,0 +1,520 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Checkout | Ayodhya Fashion{% endblock %}
+
+{% block content %}
+<section class="catalog-header">
+  <div class="container">
+    <span class="eyebrow">Step-by-Step Checkout</span>
+    <h1 class="display-title" style="font-size: clamp(34px, 4vw, 48px); margin-top: 8px;">Address, Delivery &amp; Payment</h1>
+  </div>
+</section>
+
+<div class="container">
+  <div class="two-col-layout">
+    <div class="panel-card">
+      <div style="margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid var(--border);">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px;">
+          <div>
+            <span class="eyebrow">Delivery Details</span>
+            <h2 style="font-family: var(--font-serif); font-size: 26px; margin: 4px 0 0;">1. Delivery Address &amp; PIN Code</h2>
+          </div>
+          {% if user.is_authenticated %}
+            <a href="{% url 'store:addresses' %}" class="btn btn-outline btn-sm">Manage Saved Addresses</a>
+          {% endif %}
+        </div>
+
+        {% if user.is_authenticated %}
+          {% if saved_addresses %}
+            <div id="checkout-address-cards" class="addr-cards-grid">
+              {% for addr in saved_addresses %}
+                <div
+                  class="addr-card js-addr-card {% if selected_address_id == addr.id %}is-selected{% endif %}"
+                  data-addr-id="{{ addr.id }}"
+                  data-label="{{ addr.label }}"
+                  data-name="{{ addr.full_name }}"
+                  data-phone="{{ addr.phone }}"
+                  data-line="{{ addr.display_address_line }}"
+                  data-landmark="{{ addr.landmark }}"
+                  data-area="{{ addr.area }}"
+                  data-city="{{ addr.city }}"
+                  data-state="{{ addr.state }}"
+                  data-pin="{{ addr.postal_code }}"
+                  data-country="{{ addr.country }}"
+                >
+                  <div class="addr-card-top">
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin: 0;">
+                      <input type="radio" name="checkout_saved_addr_choice" value="{{ addr.id }}" class="js-select-addr-radio" {% if selected_address_id == addr.id %}checked{% endif %}>
+                      <span class="addr-card-badges">
+                        <span class="addr-type-badge">{{ addr.label }}</span>
+                        {% if addr.is_default %}<span class="status-pill paid">Default</span>{% endif %}
+                      </span>
+                    </label>
+                    <span style="font-size: 11.5px; font-weight: 700; color: var(--ink-muted);">{{ addr.postal_code }}</span>
+                  </div>
+                  <div class="addr-card-body js-pick-card-body" style="cursor: pointer;">
+                    <strong>{{ addr.full_name }}</strong>
+                    {{ addr.display_address_line }}{% if addr.landmark %}, {{ addr.landmark }}{% endif %}<br>
+                    {{ addr.city }}{% if addr.state %}, {{ addr.state }}{% endif %} &ndash; {{ addr.postal_code }}<br>
+                    <span>Phone: {{ addr.phone }}</span>
+                  </div>
+                  <div class="addr-card-actions">
+                    <a href="{% url 'store:address_edit' addr.id %}" class="addr-action-btn">Edit</a>
+                    <button type="button" class="addr-action-btn addr-action-btn--danger js-checkout-delete-addr" data-addr-id="{{ addr.id }}">Delete</button>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+            <p style="margin: 12px 0 0; font-size: 12.5px; color: var(--ink-muted);">
+              Click a saved address card to fill it in, or enter a new address &amp; PIN code manually below.
+              <button type="button" id="checkout-new-addr-btn" style="background: none; border: none; padding: 0; color: var(--accent); font-weight: 700; cursor: pointer; text-decoration: underline;">
+                Enter New Address
+              </button>
+            </p>
+          {% else %}
+            <div class="addr-empty-state">
+              <strong style="font-size: 14px;">No saved addresses yet</strong>
+              <p style="margin: 0; font-size: 13px; color: var(--ink-muted);">
+                Enter your delivery address and 6-digit PIN code below — we'll save it to your account automatically.
+              </p>
+            </div>
+          {% endif %}
+        {% else %}
+          <p style="margin: 0; font-size: 13px; color: var(--ink-secondary);">
+            Enter your delivery address and 6-digit Indian PIN code below.
+            <a href="{% url 'store:login' %}?next={% url 'store:checkout' %}" style="color: var(--accent); font-weight: 600;">Sign in</a> to save multiple addresses.
+          </p>
+        {% endif %}
+      </div>
+
+      <form method="post" id="checkout-form">
+        {% csrf_token %}
+        {{ form.selected_address_id }}
+        {{ form.delivery_landmark }}
+        {{ form.delivery_area }}
+        {{ form.delivery_state }}
+
+        {% if form.non_field_errors %}
+          <div class="flash-msg error" style="margin-bottom: 18px;">{{ form.non_field_errors|join:", " }}</div>
+        {% endif %}
+
+        <h3 style="font-family: var(--font-serif); font-size: 21px; margin: 0 0 12px;">Enter Address &amp; PIN Code</h3>
+        <div class="form-grid" style="margin-bottom: 24px;">
+          {% for field in form %}
+            {% if field.name in 'full_name,email,phone,address_line,city,postal_code,country,notes' %}
+              {% if field.name == 'postal_code' %}
+                <div class="form-field">
+                  <label for="{{ field.id_for_label }}">PIN Code (6-digit)</label>
+                  <div class="pin-check-row">
+                    {{ field }}
+                    <button type="button" id="checkout-verify-pin-btn" class="btn btn-outline btn-sm">Check</button>
+                  </div>
+                  <div id="checkout-pin-status" class="pin-status-msg" aria-live="polite"></div>
+                  {% if field.errors %}<span class="field-error">{{ field.errors|join:", " }}</span>{% endif %}
+                </div>
+              {% else %}
+                <div class="form-field {% if field.name == 'address_line' or field.name == 'notes' %}full{% endif %}">
+                  <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                  {{ field }}
+                  {% if field.errors %}<span class="field-error">{{ field.errors|join:", " }}</span>{% endif %}
+                </div>
+              {% endif %}
+            {% endif %}
+          {% endfor %}
+          {% if user.is_authenticated %}
+            <label style="grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer;">
+              {{ form.save_address }} Save this address &amp; PIN code to my account
+            </label>
+          {% endif %}
+        </div>
+
+        <h2 style="font-family: var(--font-serif); font-size: 26px; margin: 0 0 12px;">2. Delivery Speed</h2>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 26px;">
+          {% for val, label in form.delivery_option.field.choices %}
+            <label class="payment-option" style="padding: 12px 14px;">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <input type="radio" name="delivery_option" value="{{ val }}" {% if form.delivery_option.value|default:cart.delivery_option == val %}checked{% endif %}>
+                <strong style="font-size: 13px;">{{ label }}</strong>
+              </div>
+            </label>
+          {% endfor %}
+        </div>
+
+        <h2 style="font-family: var(--font-serif); font-size: 26px; margin: 0 0 8px;">3. Payment Gateway</h2>
+        <p style="font-size: 13px; color: var(--ink-secondary); margin: 0 0 12px;">
+          Choose UPI (15-min live timer), Credit/Debit Card, Net Banking, Razorpay Test Sandbox, or Cash on Delivery.
+        </p>
+
+        {% with selected_method=form.payment_method.value|default:'upi' %}
+          <div class="payment-methods">
+            <!-- UPI -->
+            <label class="payment-option {% if selected_method == 'upi' %}is-selected{% endif %}" data-method="upi">
+              <div class="payment-option-head">
+                <div class="payment-option-left">
+                  <input type="radio" name="payment_method" value="upi" {% if selected_method == 'upi' %}checked{% endif %}>
+                  <div>
+                    <strong style="display: block; font-size: 15px;">UPI Instant Pay</strong>
+                    <span style="font-size: 12px; color: var(--ink-muted);">GPay, PhonePe, Paytm, BHIM &middot; 15-min live session</span>
+                  </div>
+                </div>
+                <span class="payment-tag">Recommended</span>
+              </div>
+              <div class="payment-subpanel">
+                <div class="form-field">
+                  <label for="{{ form.upi_id.id_for_label }}">UPI ID / VPA (optional — or scan QR next)</label>
+                  {{ form.upi_id }}
+                  {% if form.upi_id.errors %}<span class="field-error">{{ form.upi_id.errors|join:", " }}</span>{% endif %}
+                </div>
+                <div class="upi-app-chips">
+                  <button type="button" class="upi-chip" data-upi-suffix="@okicici">GPay (@okicici)</button>
+                  <button type="button" class="upi-chip" data-upi-suffix="@ybl">PhonePe (@ybl)</button>
+                  <button type="button" class="upi-chip" data-upi-suffix="@paytm">Paytm (@paytm)</button>
+                </div>
+              </div>
+            </label>
+
+            <!-- Cards -->
+            <label class="payment-option {% if selected_method == 'card' %}is-selected{% endif %}" data-method="card">
+              <div class="payment-option-head">
+                <div class="payment-option-left">
+                  <input type="radio" name="payment_method" value="card" {% if selected_method == 'card' %}checked{% endif %}>
+                  <div>
+                    <strong style="display: block; font-size: 15px;">Credit / Debit Card</strong>
+                    <span style="font-size: 12px; color: var(--ink-muted);">Visa, Mastercard, RuPay (raw card &amp; CVV never stored)</span>
+                  </div>
+                </div>
+                <span class="payment-tag">PCI Safe</span>
+              </div>
+              <div class="payment-subpanel">
+                <div class="form-grid">
+                  <div class="form-field full">
+                    <label for="{{ form.card_holder.id_for_label }}">Cardholder Name</label>
+                    {{ form.card_holder }}
+                    {% if form.card_holder.errors %}<span class="field-error">{{ form.card_holder.errors|join:", " }}</span>{% endif %}
+                  </div>
+                  <div class="form-field full">
+                    <label for="{{ form.card_number.id_for_label }}">Card Number</label>
+                    {{ form.card_number }}
+                    {% if form.card_number.errors %}<span class="field-error">{{ form.card_number.errors|join:", " }}</span>{% endif %}
+                  </div>
+                  <div class="form-field">
+                    <label for="{{ form.card_expiry.id_for_label }}">Expiry (MM/YY)</label>
+                    {{ form.card_expiry }}
+                    {% if form.card_expiry.errors %}<span class="field-error">{{ form.card_expiry.errors|join:", " }}</span>{% endif %}
+                  </div>
+                  <div class="form-field">
+                    <label for="{{ form.card_cvv.id_for_label }}">CVV</label>
+                    {{ form.card_cvv }}
+                    {% if form.card_cvv.errors %}<span class="field-error">{{ form.card_cvv.errors|join:", " }}</span>{% endif %}
+                  </div>
+                </div>
+              </div>
+            </label>
+
+            <!-- Net Banking -->
+            <label class="payment-option {% if selected_method == 'netbanking' %}is-selected{% endif %}" data-method="netbanking">
+              <div class="payment-option-head">
+                <div class="payment-option-left">
+                  <input type="radio" name="payment_method" value="netbanking" {% if selected_method == 'netbanking' %}checked{% endif %}>
+                  <div>
+                    <strong style="display: block; font-size: 15px;">Net Banking</strong>
+                    <span style="font-size: 12px; color: var(--ink-muted);">SBI, HDFC, ICICI, Axis, Kotak Mahindra Bank</span>
+                  </div>
+                </div>
+                <span class="payment-tag">Instant</span>
+              </div>
+              <div class="payment-subpanel">
+                <div class="form-field">
+                  <label for="{{ form.netbanking_bank.id_for_label }}">Choose Your Bank</label>
+                  {{ form.netbanking_bank }}
+                  {% if form.netbanking_bank.errors %}<span class="field-error">{{ form.netbanking_bank.errors|join:", " }}</span>{% endif %}
+                </div>
+              </div>
+            </label>
+
+            <!-- Razorpay Test Sandbox -->
+            <label class="payment-option {% if selected_method == 'razorpay' %}is-selected{% endif %}" data-method="razorpay">
+              <div class="payment-option-head">
+                <div class="payment-option-left">
+                  <input type="radio" name="payment_method" value="razorpay" {% if selected_method == 'razorpay' %}checked{% endif %}>
+                  <div>
+                    <strong style="display: block; font-size: 15px;">Razorpay Test Sandbox</strong>
+                    <span style="font-size: 12px; color: var(--ink-muted);">Authorize or simulate payment decline in test gateway</span>
+                  </div>
+                </div>
+                <span class="payment-tag">Test Mode</span>
+              </div>
+              <div class="payment-subpanel">
+                <p style="margin: 0; font-size: 13px; color: var(--ink-secondary);">
+                  Routes to the Razorpay Test Sandbox screen so you can verify payment authorization before confirmation.
+                </p>
+              </div>
+            </label>
+
+            <!-- COD -->
+            <label class="payment-option {% if selected_method == 'cod' %}is-selected{% endif %}" data-method="cod">
+              <div class="payment-option-head">
+                <div class="payment-option-left">
+                  <input type="radio" name="payment_method" value="cod" {% if selected_method == 'cod' %}checked{% endif %}>
+                  <div>
+                    <strong style="display: block; font-size: 15px;">Cash on Delivery (COD)</strong>
+                    <span style="font-size: 12px; color: var(--ink-muted);">Pay via cash or doorstep UPI when parcel arrives</span>
+                  </div>
+                </div>
+                <span class="payment-tag">No Advance</span>
+              </div>
+              <div class="payment-subpanel">
+                <p style="margin: 0; font-size: 13px; color: var(--ink-secondary);">
+                  Pay <strong>₹{{ cart.total|floatformat:2 }}</strong> at delivery. Confirmation email &amp; SMS sent immediately.
+                </p>
+              </div>
+            </label>
+          </div>
+        {% endwith %}
+
+        <div style="margin-top: 20px;">
+          <button type="submit" id="checkout-submit-btn" class="btn btn-primary" style="width: 100%;">
+            Place Order &mdash; ₹{{ cart.total|floatformat:2 }}
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <aside class="panel-card">
+      <span class="eyebrow">Review Order</span>
+      <h2 style="font-family: var(--font-serif); font-size: 26px; margin: 6px 0 18px;">Order Summary</h2>
+
+      <div style="display: grid; gap: 12px; margin-bottom: 18px;">
+        {% for item in cart %}
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <img src="{{ item.product.thumbnail_url }}" alt="{{ item.product.name }}" style="width: 48px; height: 54px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border);">
+              <div>
+                <strong style="display: block;">{{ item.product.name }}</strong>
+                <span style="font-size: 12px; color: var(--ink-muted);">Qty {{ item.quantity }}</span>
+              </div>
+            </div>
+            <strong>₹{{ item.line_total|floatformat:2 }}</strong>
+          </div>
+        {% endfor %}
+      </div>
+
+      <form action="{% url 'store:cart_apply_promo' %}" method="post" style="display: flex; gap: 8px; margin-bottom: 18px; padding-top: 14px; border-top: 1px solid var(--border);">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{% url 'store:checkout' %}">
+        <input type="text" name="promo_code" value="{{ cart.promo_code }}" placeholder="Coupon (AYODHYA10)" class="text-input" style="flex: 1;">
+        <button type="submit" class="btn btn-outline btn-sm">Apply</button>
+      </form>
+
+      <div class="summary-row"><span>Subtotal</span><span>₹{{ cart.subtotal|floatformat:2 }}</span></div>
+      {% if cart.discount_amount > 0 %}
+        <div class="summary-row" style="color: var(--olive);"><span>Discount ({{ cart.promo_code }})</span><span>-₹{{ cart.discount_amount|floatformat:2 }}</span></div>
+      {% endif %}
+      <div class="summary-row"><span>Delivery</span><span>{% if cart.shipping_cost == 0 %}Complimentary{% else %}₹{{ cart.shipping_cost|floatformat:2 }}{% endif %}</span></div>
+      <div class="summary-row total"><span>Total</span><span>₹{{ cart.total|floatformat:2 }}</span></div>
+    </aside>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    const options = document.querySelectorAll('.payment-option[data-method]');
+    const submitBtn = document.getElementById('checkout-submit-btn');
+    const totalStr = '₹{{ cart.total|floatformat:2 }}';
+    const ctaMap = {
+      upi: `Activate 15-Min UPI Payment — ${totalStr}`,
+      card: `Pay Securely by Card — ${totalStr}`,
+      netbanking: `Pay via Net Banking — ${totalStr}`,
+      razorpay: `Continue to Razorpay Test Sandbox — ${totalStr}`,
+      cod: `Confirm Cash on Delivery Order — ${totalStr}`,
+    };
+
+    function syncSelection() {
+      let activeMethod = 'upi';
+      options.forEach((opt) => {
+        const radio = opt.querySelector('input[type="radio"]');
+        const isChecked = Boolean(radio && radio.checked);
+        opt.classList.toggle('is-selected', isChecked);
+        if (isChecked) activeMethod = opt.dataset.method;
+      });
+      if (submitBtn) submitBtn.textContent = ctaMap[activeMethod] || `Place Order — ${totalStr}`;
+    }
+
+    options.forEach((opt) => {
+      opt.addEventListener('click', () => {
+        const radio = opt.querySelector('input[type="radio"]');
+        if (radio && !radio.checked) radio.checked = true;
+        syncSelection();
+      });
+    });
+
+    // Manual saved-address cards & PIN code verification
+    const cardsContainer = document.getElementById('checkout-address-cards');
+    const hiddenSelectedId = document.getElementById('{{ form.selected_address_id.id_for_label }}');
+    const hiddenLandmark = document.getElementById('{{ form.delivery_landmark.id_for_label }}');
+    const hiddenArea = document.getElementById('{{ form.delivery_area.id_for_label }}');
+    const hiddenState = document.getElementById('{{ form.delivery_state.id_for_label }}');
+    const inputName = document.getElementById('{{ form.full_name.id_for_label }}');
+    const inputPhone = document.getElementById('{{ form.phone.id_for_label }}');
+    const inputLine = document.getElementById('{{ form.address_line.id_for_label }}');
+    const inputCity = document.getElementById('{{ form.city.id_for_label }}');
+    const inputPin = document.getElementById('{{ form.postal_code.id_for_label }}');
+    const inputCountry = document.getElementById('{{ form.country.id_for_label }}');
+    const saveChk = document.getElementById('{{ form.save_address.id_for_label }}');
+    const pinStatus = document.getElementById('checkout-pin-status');
+    const verifyPinBtn = document.getElementById('checkout-verify-pin-btn');
+    const newAddrBtn = document.getElementById('checkout-new-addr-btn');
+
+    function clearSelectedCard() {
+      if (hiddenSelectedId) hiddenSelectedId.value = '';
+      if (cardsContainer) {
+        cardsContainer.querySelectorAll('.js-addr-card').forEach((c) => {
+          c.classList.remove('is-selected');
+          const r = c.querySelector('.js-select-addr-radio');
+          if (r) r.checked = false;
+        });
+      }
+    }
+
+    if (newAddrBtn) {
+      newAddrBtn.addEventListener('click', () => {
+        clearSelectedCard();
+        if (hiddenLandmark) hiddenLandmark.value = '';
+        if (hiddenArea) hiddenArea.value = '';
+        if (hiddenState) hiddenState.value = '';
+        if (inputLine) inputLine.value = '';
+        if (inputCity) inputCity.value = '';
+        if (inputPin) inputPin.value = '';
+        if (saveChk) saveChk.checked = true;
+        if (inputLine) inputLine.focus();
+      });
+    }
+
+    if (cardsContainer) {
+      cardsContainer.addEventListener('click', async (e) => {
+        const delBtn = e.target.closest('.js-checkout-delete-addr');
+        const editLink = e.target.closest('a.addr-action-btn');
+        if (editLink) return;
+        const card = e.target.closest('.js-addr-card');
+        if (!card) return;
+
+        if (delBtn) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (!confirm('Delete this saved address?')) return;
+          try {
+            const res = await fetch(`/api/addresses/${card.dataset.addrId}/delete/`, {
+              method: 'POST',
+              headers: { 'X-CSRFToken': csrfToken, 'X-Requested-With': 'XMLHttpRequest' },
+            });
+            const data = await res.json();
+            if (res.ok && data.ok) {
+              window.location.reload();
+            }
+          } catch {}
+          return;
+        }
+
+        if (inputName) inputName.value = card.dataset.name || '';
+        if (inputPhone) inputPhone.value = card.dataset.phone || '';
+        if (inputLine) inputLine.value = card.dataset.line || '';
+        if (inputCity) inputCity.value = card.dataset.city || '';
+        if (inputPin) inputPin.value = card.dataset.pin || '';
+        if (inputCountry) inputCountry.value = card.dataset.country || 'India';
+        if (hiddenSelectedId) hiddenSelectedId.value = card.dataset.addrId || '';
+        if (hiddenLandmark) hiddenLandmark.value = card.dataset.landmark || '';
+        if (hiddenArea) hiddenArea.value = card.dataset.area || '';
+        if (hiddenState) hiddenState.value = card.dataset.state || '';
+
+        cardsContainer.querySelectorAll('.js-addr-card').forEach((c) => {
+          const isMatch = c === card;
+          c.classList.toggle('is-selected', isMatch);
+          const r = c.querySelector('.js-select-addr-radio');
+          if (r) r.checked = isMatch;
+        });
+
+        try {
+          await fetch(`/api/addresses/${card.dataset.addrId}/select/`, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': csrfToken, 'X-Requested-With': 'XMLHttpRequest' },
+          });
+        } catch {}
+      });
+    }
+
+    // Typing manually detaches any previously selected saved address card so new address/PIN can be saved
+    [inputLine, inputPin, inputCity].forEach((el) => {
+      if (!el) return;
+      el.addEventListener('input', () => {
+        if (el === inputPin) {
+          inputPin.value = inputPin.value.replace(/\D/g, '').slice(0, 6);
+        }
+        clearSelectedCard();
+      });
+    });
+
+    // Check 6-digit PIN code delivery availability
+    if (verifyPinBtn && inputPin && pinStatus) {
+      verifyPinBtn.addEventListener('click', async () => {
+        const pin = inputPin.value.replace(/\D/g, '');
+        if (!/^[1-9][0-9]{5}$/.test(pin)) {
+          pinStatus.textContent = 'Enter a valid 6-digit Indian PIN code (e.g. 400001).';
+          pinStatus.className = 'pin-status-msg is-error';
+          inputPin.focus();
+          return;
+        }
+        pinStatus.textContent = 'Checking PIN code...';
+        pinStatus.className = 'pin-status-msg';
+        try {
+          const res = await fetch(`/api/check-pincode/?pin=${encodeURIComponent(pin)}`);
+          const data = await res.json();
+          if (res.ok && data.ok) {
+            pinStatus.textContent = data.message;
+            pinStatus.className = 'pin-status-msg is-ok';
+            if (inputCity && !inputCity.value.trim() && data.region) {
+              inputCity.value = data.region.split('/')[0].trim();
+            }
+          } else {
+            pinStatus.textContent = data.error || 'Invalid PIN code.';
+            pinStatus.className = 'pin-status-msg is-error';
+          }
+        } catch {
+          pinStatus.textContent = 'Network error while verifying PIN code.';
+          pinStatus.className = 'pin-status-msg is-error';
+        }
+      });
+    }
+
+    const upiInput = document.getElementById('{{ form.upi_id.id_for_label }}');
+    document.querySelectorAll('.upi-chip').forEach((chip) => {
+      chip.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!upiInput) return;
+        const base = (upiInput.value.split('@')[0] || 'amol').trim();
+        upiInput.value = base + chip.dataset.upiSuffix;
+        upiInput.focus();
+      });
+    });
+
+    const cardInput = document.getElementById('{{ form.card_number.id_for_label }}');
+    if (cardInput) {
+      cardInput.addEventListener('input', () => {
+        const digits = cardInput.value.replace(/\D/g, '').slice(0, 16);
+        cardInput.value = digits.replace(/(.{4})/g, '$1 ').trim();
+      });
+    }
+    const expiryInput = document.getElementById('{{ form.card_expiry.id_for_label }}');
+    if (expiryInput) {
+      expiryInput.addEventListener('input', () => {
+        const digits = expiryInput.value.replace(/\D/g, '').slice(0, 4);
+        expiryInput.value = digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
+      });
+    }
+
+    syncSelection();
+  })();
+</script>
+{% endblock %}

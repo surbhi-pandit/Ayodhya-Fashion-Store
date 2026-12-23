@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}Customer Dashboard | Ayodhya Fashion Store{% endblock %}
+
+{% block content %}
+<section class="catalog-header">
+  <div class="container" style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px;">
+    <div>
+      <span class="eyebrow">Customer Dashboard</span>
+      <h1 class="display-title" style="font-size: clamp(30px, 4vw, 44px); margin-top: 6px;">Hello, {{ user.first_name|default:user.username }}</h1>
+    </div>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+      <a href="{% url 'store:catalog' %}" class="btn btn-primary btn-sm">Browse Marketplace</a>
+      <a href="{% url 'store:profile' %}" class="btn btn-outline btn-sm">Edit Profile</a>
+    </div>
+  </div>
+</section>
+
+<div class="container" style="padding: 28px 24px 72px; display: grid; gap: 24px;">
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <span class="eyebrow">Total Orders</span>
+      <div class="kpi-val">{{ total_orders }}</div>
+    </div>
+    <div class="kpi-card">
+      <span class="eyebrow">Active Shipments</span>
+      <div class="kpi-val">{{ active_orders }}</div>
+    </div>
+    <div class="kpi-card">
+      <span class="eyebrow">Saved Wishlist</span>
+      <div class="kpi-val">{{ wishlist_total }}</div>
+    </div>
+    <div class="kpi-card">
+      <span class="eyebrow">Reward Points</span>
+      <div class="kpi-val">{{ profile.reward_points|default:0 }}</div>
+    </div>
+  </div>
+
+  <div class="pill-group">
+    <a href="{% url 'store:orders' %}" class="filter-pill">Order History &amp; Tracking</a>
+    <a href="{% url 'store:wishlist' %}" class="filter-pill">My Wishlist</a>
+    <a href="{% url 'store:addresses' %}" class="filter-pill">Saved Addresses ({{ addresses|length }})</a>
+    <a href="{% url 'store:rewards' %}" class="filter-pill">Rewards &amp; Referral</a>
+    <a href="{% url 'store:cart_detail' %}" class="filter-pill">Shopping Bag</a>
+  </div>
+
+  <div class="two-col-layout" style="padding: 0;">
+    <div class="panel-card">
+      <span class="eyebrow">Recent Orders</span>
+      <h2 style="font-family: var(--font-serif); font-size: 24px; margin: 4px 0 14px;">Your Orders</h2>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Order</th><th>Date</th><th>Total</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for o in orders %}
+              <tr>
+                <td><strong>{{ o.order_number }}</strong></td>
+                <td>{{ o.created_at|date:"M d, Y" }}</td>
+                <td>₹{{ o.total|floatformat:2 }}</td>
+                <td><span class="status-pill {% if o.status == 'delivered' %}paid{% endif %}">{{ o.get_status_display }}</span></td>
+                <td><a href="{{ o.get_absolute_url }}" class="btn btn-outline btn-sm" style="padding: 4px 10px;">Track</a></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5">You haven't placed any orders yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <span class="eyebrow">Account &amp; Referral</span>
+      <h2 style="font-family: var(--font-serif); font-size: 24px; margin: 4px 0 14px;">Quick Summary</h2>
+      <div class="spec-card" style="margin-top: 8px;">
+        <div class="spec-row"><span>Role</span><strong>Customer</strong></div>
+        <div class="spec-row"><span>Email</span><strong>{{ user.email }}</strong></div>
+        <div class="spec-row"><span>Referral Code</span><strong>{{ profile.referral_code }}</strong></div>
+        <div class="spec-row"><span>Open Returns</span><strong>{{ returns|length }}</strong></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

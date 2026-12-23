@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 660">
+  <rect width="600" height="660" fill="#f3efea"/>
+  <ellipse cx="300" cy="520" rx="175" ry="20" fill="#d5cbc0" opacity="0.75"/>
+  <!-- Portable Cylinder Bluetooth Speaker -->
+  <rect x="195" y="160" width="210" height="340" rx="44" fill="#27272a"/>
+  <rect x="208" y="195" width="184" height="270" rx="24" fill="#18181b"/>
+  <circle cx="300" cy="275" r="48" fill="#3f3f46" stroke="#c26d4a" stroke-width="4"/>
+  <circle cx="300" cy="395" r="36" fill="#3f3f46" stroke="#71717a" stroke-width="3"/>
+  <rect x="265" y="172" width="70" height="8" rx="4" fill="#d4a373"/>
+</svg>

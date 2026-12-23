@@ -1,0 +1,316 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Order Confirmed {{ order.order_number }} | Ayodhya Fashion{% endblock %}
+
+{% block content %}
+<canvas id="confirm-confetti" class="confirm-confetti-canvas" aria-hidden="true"></canvas>
+
+<section class="confirm-stage" style="background: radial-gradient(circle at 50% 0%, {{ order_theme.bg }} 0%, var(--bg-page) 52%);">
+  <div class="container">
+    <div class="confirm-hero" id="confirm-hero-block">
+      <!-- Unique Order-Seeded Geometric Seal + Payment-Method Hero Animation -->
+      <div class="order-unique-emblem mode-anim-{{ order.payment_method }}" id="unique-order-seal">
+        <svg id="order-mandala-svg" class="order-orbit-svg" viewBox="0 0 148 148" aria-hidden="true"></svg>
+        <div class="check-emblem" style="margin: 0;">
+          <svg viewBox="0 0 92 92">
+            <circle class="check-circle" cx="46" cy="46" r="42" style="fill: {{ order_theme.primary }};"></circle>
+            <path class="check-tick" d="M29 47 L41 59 L64 34"></path>
+          </svg>
+        </div>
+      </div>
+
+      <div class="order-mode-badge" style="background: {{ order_theme.bg }}; color: {{ order_theme.primary }}; border: 1px solid {{ order_theme.secondary }};">
+        {% if order.payment_method == 'upi' %}
+          &#9889; Instant UPI Verified &middot; {{ order_theme.name }} Seal ({{ order_signature }})
+        {% elif order.payment_method == 'card' %}
+          &#128179; {{ order.card_brand }} •••• {{ order.card_last4 }} Authorized &middot; {{ order_signature }}
+        {% else %}
+          &#128230; Doorstep COD Confirmed &middot; {{ order_theme.name }} Seal ({{ order_signature }})
+        {% endif %}
+      </div>
+
+      <h1 class="display-title" style="font-size: clamp(36px, 4.8vw, 56px); margin: 6px 0 12px;">
+        Thank you, {{ order.full_name }}.
+      </h1>
+      <p style="color: var(--ink-secondary); font-size: 16px; margin: 0;">
+        Order <strong>{{ order.order_number }}</strong> is uniquely sealed and entering dispatch preparation.
+      </p>
+
+      {% if user.is_authenticated %}
+        <div class="reward-pop-pill">
+          <span>&#9733;</span>
+          <span>+<span id="reward-counter" data-target="{{ earned_points }}">0</span> Ayodhya Reward Points Earned!</span>
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="confirm-card">
+      <!-- Top Summary Ribbon -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 16px; padding: 20px; background: var(--bg-stone); border: 1px solid var(--border); border-radius: var(--radius-md);">
+        <div>
+          <span style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-muted); display: block;">Order Reference</span>
+          <strong style="font-size: 16px;">{{ order.order_number }}</strong>
+          <span style="display: block; font-size: 11px; color: {{ order_theme.primary }}; font-weight: 600;">Seal: {{ order_signature }}</span>
+        </div>
+        <div>
+          <span style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-muted); display: block;">Payment Method</span>
+          <strong>
+            {{ order.get_payment_method_display }}
+            {% if order.card_last4 %} &bull; {{ order.card_brand }} •••• {{ order.card_last4 }}{% endif %}
+            {% if order.upi_id %} ({{ order.upi_id }}){% endif %}
+          </strong>
+        </div>
+        <div>
+          <span style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-muted); display: block;">Payment Status</span>
+          <span class="status-pill {% if order.payment_status == 'paid' %}paid{% endif %}">
+            {{ order.get_payment_status_display }}
+          </span>
+        </div>
+        <div>
+          <span style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-muted); display: block;">Total Amount</span>
+          <strong style="font-size: 17px;">₹{{ order.total|floatformat:2 }}</strong>
+        </div>
+      </div>
+
+      <!-- Email & SMS Dispatch Cards -->
+      <div class="dispatch-grid">
+        <div class="dispatch-badge">
+          <span class="dispatch-dot"></span>
+          <div>
+            <strong style="display: block; font-size: 14px;">
+              Confirmation Email {% if order.email_sent %}Dispatched{% else %}Queued{% endif %}
+            </strong>
+            <span style="font-size: 13px; color: var(--ink-secondary);">
+              Sent to <strong>{{ order.email }}</strong>
+            </span>
+          </div>
+        </div>
+
+        <div class="dispatch-badge">
+          <span class="dispatch-dot"></span>
+          <div>
+            <strong style="display: block; font-size: 14px;">
+              Confirmation SMS {% if order.sms_sent %}Dispatched{% else %}Queued{% endif %}
+            </strong>
+            <span style="font-size: 13px; color: var(--ink-secondary);">
+              Sent to <strong>{{ order.phone }}</strong>
+            </span>
+            {% if order.sms_message %}
+              <details style="margin-top: 6px; font-size: 12px; color: var(--ink-muted);">
+                <summary style="cursor: pointer;">View SMS text</summary>
+                <p style="margin: 6px 0 0;">{{ order.sms_message }}</p>
+              </details>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Animated Express Courier Timeline -->
+      <div class="timeline-track">
+        <div class="timeline-step is-active timeline-route-wrap">
+          <span class="timeline-route-beam" style="width: 100%; animation-duration: 1.2s;"></span>
+          <span class="timeline-van" aria-hidden="true">&#128666;</span>
+          <span class="timeline-node"></span>
+          <strong style="display: block; font-size: 13px;">01 &middot; Confirmed</strong>
+          <span style="font-size: 12px; color: var(--ink-secondary);">Payment verified &amp; receipt sent</span>
+        </div>
+        <div class="timeline-step">
+          <span class="timeline-node"></span>
+          <strong style="display: block; font-size: 13px;">02 &middot; Quality Check</strong>
+          <span style="font-size: 12px; color: var(--ink-secondary);">Inspected at Ayodhya hub</span>
+        </div>
+        <div class="timeline-step">
+          <span class="timeline-node"></span>
+          <strong style="display: block; font-size: 13px;">03 &middot; Eco Packing</strong>
+          <span style="font-size: 12px; color: var(--ink-secondary);">Tamper-proof protective wrap</span>
+        </div>
+        <div class="timeline-step">
+          <span class="timeline-node"></span>
+          <strong style="display: block; font-size: 13px;">04 &middot; Dispatch (48h)</strong>
+          <span style="font-size: 12px; color: var(--ink-secondary);">To {{ order.city }}, {{ order.country }}</span>
+        </div>
+      </div>
+
+      <!-- Items & Address -->
+      <div style="display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 28px; align-items: start;">
+        <div>
+          <h3 style="font-family: var(--font-serif); font-size: 24px; margin: 0 0 12px;">Your Ordered Items</h3>
+          <div style="border-top: 1px solid var(--border);">
+            {% for item in order.items.all %}
+              <div class="order-item-stagger" style="animation-delay: {% widthratio forloop.counter0 1 90 %}ms; display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 14px;">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                  {% if item.product %}
+                    <img src="{{ item.product.thumbnail_url }}" alt="{{ item.product_name }}" style="width: 48px; height: 54px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border);">
+                  {% endif %}
+                  <div>
+                    <strong style="display: block;">{{ item.product_name }}</strong>
+                    <span style="font-size: 12px; color: var(--ink-muted);">Qty {{ item.quantity }} &times; ₹{{ item.unit_price }}</span>
+                  </div>
+                </div>
+                <strong>₹{{ item.line_total|floatformat:2 }}</strong>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div style="background: var(--bg-page); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 20px;">
+          <h4 class="footer-heading">Delivery Destination</h4>
+          <p style="margin: 0 0 16px; font-size: 14px; color: var(--ink-secondary);">
+            <strong style="color: var(--ink-primary);">{{ order.full_name }}</strong><br>
+            {{ order.address_line }}{% if order.delivery_landmark %}, {{ order.delivery_landmark }}{% endif %}<br>
+            {{ order.city }}{% if order.delivery_state %}, {{ order.delivery_state }}{% endif %}, {{ order.postal_code }}<br>
+            {{ order.country }}
+          </p>
+          <div class="summary-row"><span>Subtotal</span><span>₹{{ order.subtotal|floatformat:2 }}</span></div>
+          {% if order.discount_amount > 0 %}
+            <div class="summary-row" style="color: var(--olive);"><span>Discount ({{ order.promo_code }})</span><span>-₹{{ order.discount_amount|floatformat:2 }}</span></div>
+          {% endif %}
+          <div class="summary-row"><span>Shipping</span><span>₹{{ order.shipping_cost|floatformat:2 }}</span></div>
+          <div class="summary-row total"><span>Total</span><span>₹{{ order.total|floatformat:2 }}</span></div>
+        </div>
+      </div>
+
+      <div class="no-print" style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--border);">
+        <a href="{{ order.get_absolute_url }}" class="btn btn-primary">View Full Receipt</a>
+        <button type="button" id="replay-order-anim" class="btn btn-accent">Replay Celebration</button>
+        <button type="button" onclick="window.print()" class="btn btn-outline">Print Receipt</button>
+        <a href="{% url 'store:catalog' %}" class="btn btn-outline">Continue Shopping</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  (function () {
+    const orderSeed = {{ order_seed|default:42 }};
+    const primaryColor = "{{ order_theme.primary }}";
+    const secondaryColor = "{{ order_theme.secondary }}";
+    const paymentMethod = "{{ order.payment_method }}";
+
+    // 1. Render deterministic, unique mandala geometry around the order emblem from orderSeed
+    const mandalaSvg = document.getElementById('order-mandala-svg');
+    if (mandalaSvg) {
+      const petals = 8 + (orderSeed % 6); // 8..13 petals unique per order
+      const ringRadius = 64;
+      const dotRadius = 2.4 + ((orderSeed >> 3) % 3) * 0.6;
+      let markup = `<circle cx="74" cy="74" r="68" fill="none" stroke="${secondaryColor}" stroke-width="1" stroke-dasharray="${3 + (orderSeed % 4)} ${4 + (orderSeed % 3)}" opacity="0.65"/>`;
+      for (let i = 0; i < petals; i++) {
+        const angle = (Math.PI * 2 * i) / petals;
+        const x = (74 + Math.cos(angle) * ringRadius).toFixed(2);
+        const y = (74 + Math.sin(angle) * ringRadius).toFixed(2);
+        const color = i % 2 === 0 ? primaryColor : secondaryColor;
+        markup += `<circle cx="${x}" cy="${y}" r="${dotRadius}" fill="${color}" opacity="0.85"/>`;
+      }
+      mandalaSvg.innerHTML = markup;
+    }
+
+    // 2. Animated Reward Points counter
+    const rewardCounter = document.getElementById('reward-counter');
+    if (rewardCounter) {
+      const target = parseInt(rewardCounter.dataset.target, 10) || 0;
+      let current = 0;
+      const step = Math.max(1, Math.ceil(target / 30));
+      const timer = setInterval(() => {
+        current = Math.min(target, current + step);
+        rewardCounter.textContent = current;
+        if (current >= target) clearInterval(timer);
+      }, 28);
+    }
+
+    // 3. Unique-per-order particle celebration burst
+    const canvas = document.getElementById('confirm-confetti');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const colors = [primaryColor, secondaryColor, '#18181b', '#4a5d4e', '#f5f2ed'];
+    let width = (canvas.width = window.innerWidth);
+    let height = (canvas.height = window.innerHeight);
+
+    window.addEventListener('resize', () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    });
+
+    function runCelebration() {
+      const shapeMode = paymentMethod === 'upi' ? 'diamond' : paymentMethod === 'card' ? 'ribbon' : 'circle';
+      const particles = Array.from({ length: 85 }, (_, idx) => {
+        const angle = ((idx * 137.5 + (orderSeed % 90)) * Math.PI) / 180;
+        const speed = 3 + ((idx * 7 + orderSeed) % 9);
+        return {
+          x: width * 0.5,
+          y: height * 0.28,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 3,
+          size: 5 + (idx % 6),
+          rot: angle,
+          vRot: ((idx % 2 === 0 ? 1 : -1) * 0.14),
+          color: colors[(idx + orderSeed) % colors.length],
+          alpha: 1,
+          shape: shapeMode,
+        };
+      });
+
+      let frame = 0;
+      function tick() {
+        frame += 1;
+        ctx.clearRect(0, 0, width, height);
+        let alive = false;
+
+        particles.forEach((p) => {
+          p.vy += 0.18;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vRot;
+          if (frame > 90) p.alpha = Math.max(0, p.alpha - 0.02);
+          if (p.alpha > 0 && p.y < height + 40) alive = true;
+
+          ctx.save();
+          ctx.globalAlpha = p.alpha;
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          if (p.shape === 'circle') {
+            ctx.beginPath();
+            ctx.arc(0, 0, p.size * 0.55, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (p.shape === 'diamond') {
+            ctx.beginPath();
+            ctx.moveTo(0, -p.size * 0.7);
+            ctx.lineTo(p.size * 0.6, 0);
+            ctx.lineTo(0, p.size * 0.7);
+            ctx.lineTo(-p.size * 0.6, 0);
+            ctx.closePath();
+            ctx.fill();
+          } else {
+            ctx.fillRect(-p.size / 2, -p.size / 2, p.size * 1.15, p.size * 0.5);
+          }
+          ctx.restore();
+        });
+
+        if (alive && frame < 190) {
+          requestAnimationFrame(tick);
+        } else {
+          ctx.clearRect(0, 0, width, height);
+        }
+      }
+
+      requestAnimationFrame(tick);
+    }
+
+    runCelebration();
+
+    const replayBtn = document.getElementById('replay-order-anim');
+    const sealEl = document.getElementById('unique-order-seal');
+    if (replayBtn) {
+      replayBtn.addEventListener('click', () => {
+        runCelebration();
+        if (sealEl) {
+          sealEl.classList.remove(`mode-anim-${paymentMethod}`);
+          void sealEl.offsetWidth;
+          sealEl.classList.add(`mode-anim-${paymentMethod}`);
+        }
+      });
+    }
+  })();
+</script>
+{% endblock %}

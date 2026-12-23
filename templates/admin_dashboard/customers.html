@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Customers | Admin Dashboard{% endblock %}
+
+{% block content %}
+<section class="catalog-header">
+  <div class="container" style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px;">
+    <div>
+      <span class="eyebrow">Admin RBAC Console</span>
+      <h1 class="display-title" style="font-size: clamp(30px, 4vw, 44px); margin-top: 6px;">Customers</h1>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <a href="{% url 'store:admin_sellers_list' %}" class="btn btn-outline btn-sm">Sellers</a>
+      <a href="{% url 'store:admin_dashboard_rbac' %}" class="btn btn-primary btn-sm">&larr; Admin Dashboard</a>
+    </div>
+  </div>
+</section>
+
+<div class="container" style="padding: 28px 24px 72px; display: grid; gap: 20px;">
+  <form method="get" class="panel-card" style="display: flex; gap: 10px; padding: 16px 20px;">
+    <input type="search" name="q" value="{{ query }}" placeholder="Search username, name, email..." class="text-input" style="flex: 1;">
+    <button type="submit" class="btn btn-outline btn-sm">Search</button>
+  </form>
+
+  <div class="panel-card">
+    <div class="data-table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Username</th><th>Name</th><th>Email</th><th>Orders</th><th>Rewards</th><th>Joined</th></tr></thead>
+        <tbody>
+          {% for c in customers %}
+            <tr>
+              <td><strong>{{ c.username }}</strong></td>
+              <td>{{ c.get_full_name|default:"—" }}</td>
+              <td>{{ c.email }}</td>
+              <td>{{ c.order_count }}</td>
+              <td>{{ c.profile.reward_points|default:0 }} pts</td>
+              <td>{{ c.date_joined|date:"M d, Y" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6">No customers found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block title %}UPI Payment Gateway — {{ order.order_number }} | Ayodhya Fashion{% endblock %}
+
+{% block content %}
+<div class="upi-gateway-shell">
+  <div class="upi-gateway-card">
+    <div class="upi-timer-banner">
+      <div>
+        <span class="eyebrow" style="color: #e6a88c;">Active UPI Payment Session</span>
+        <h1 style="font-family: var(--font-serif); font-size: 30px; margin: 4px 0 0;">
+          Complete ₹{{ order.total|floatformat:2 }} via UPI
+        </h1>
+        <span style="font-size: 13px; color: #d6d3d1;">
+          Order {{ order.order_number }} &middot; Redirects automatically to Checkout if timer reaches 00:00
+        </span>
+      </div>
+      <div style="text-align: right;">
+        <span style="display: block; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #a8a29e;">Time Remaining</span>
+        <div id="upi-timer-display" class="upi-countdown">15:00</div>
+      </div>
+    </div>
+
+    <div style="height: 5px; background: var(--bg-stone-deep); width: 100%;">
+      <div id="upi-timer-bar" style="height: 100%; width: 100%; background: var(--accent); transition: width 1s linear;"></div>
+    </div>
+
+    <div class="upi-gateway-grid">
+      <div class="qr-frame">
+        <div class="qr-box">
+          {{ qr_svg|safe }}
+        </div>
+        <strong style="display: block; font-size: 14px;">Scan with any UPI App</strong>
+        <span style="display: block; font-size: 12px; color: var(--ink-muted); margin-top: 4px;">
+          Merchant VPA: <code>{{ upi_vpa }}</code>
+        </span>
+        <div style="margin-top: 12px; display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;">
+          <a href="{{ upi_deep_link }}" class="btn btn-outline btn-sm">Open UPI App</a>
+          <button type="button" id="copy-vpa-btn" data-vpa="{{ upi_vpa }}" class="btn btn-outline btn-sm">Copy UPI ID</button>
+        </div>
+      </div>
+
+      <div>
+        <span class="eyebrow">Step 2 of 2</span>
+        <h2 style="font-family: var(--font-serif); font-size: 28px; margin: 6px 0 10px;">Authorize UPI Transfer</h2>
+        <p style="font-size: 14px; color: var(--ink-secondary); margin: 0 0 18px;">
+          Your UPI session is active for <strong>15 minutes</strong>. Scan the QR code or verify your UPI ID below, then confirm payment to receive instant Email &amp; SMS confirmation.
+        </p>
+
+        <form method="post" id="upi-confirm-form" style="display: grid; gap: 14px;">
+          {% csrf_token %}
+          <input type="hidden" name="action" id="upi-action-field" value="confirm">
+          <div class="form-field">
+            <label for="upi-id-confirm">Your UPI ID (VPA)</label>
+            <input type="text" id="upi-id-confirm" name="upi_id" value="{{ order.upi_id }}" placeholder="yourname@okaxis">
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width: 100%;">
+            Complete UPI Payment &mdash; ₹{{ order.total|floatformat:2 }}
+          </button>
+        </form>
+
+        <form method="post" id="upi-cancel-form" style="margin-top: 10px;">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="cancel">
+          <button type="submit" class="btn btn-outline" style="width: 100%;">
+            Cancel &amp; Return to Checkout
+          </button>
+        </form>
+
+        <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); font-size: 12px; color: var(--ink-muted);">
+          Email receipt will be sent to <strong>{{ order.email }}</strong> &middot; SMS alert to <strong>{{ order.phone }}</strong>.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    let remaining = {{ seconds_remaining|default:900 }};
+    const totalWindow = 900;
+    const displayEl = document.getElementById('upi-timer-display');
+    const barEl = document.getElementById('upi-timer-bar');
+    const cancelForm = document.getElementById('upi-cancel-form');
+    const copyBtn = document.getElementById('copy-vpa-btn');
+
+    function renderTimer() {
+      const mins = Math.floor(remaining / 60);
+      const secs = remaining % 60;
+      if (displayEl) {
+        displayEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      }
+      if (barEl) {
+        const pct = Math.max(0, Math.min(100, (remaining / totalWindow) * 100));
+        barEl.style.width = `${pct}%`;
+      }
+    }
+
+    renderTimer();
+    const interval = setInterval(() => {
+      remaining -= 1;
+      if (remaining <= 0) {
+        remaining = 0;
+        renderTimer();
+        clearInterval(interval);
+        // Server enforces expiry and redirects back to /checkout/
+        window.location.href = "{% url 'store:upi_payment' order.order_number %}";
+        return;
+      }
+      renderTimer();
+    }, 1000);
+
+    if (copyBtn) {
+      copyBtn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(copyBtn.dataset.vpa);
+          copyBtn.textContent = 'Copied!';
+          setTimeout(() => (copyBtn.textContent = 'Copy UPI ID'), 1800);
+        } catch {
+          copyBtn.textContent = copyBtn.dataset.vpa;
+        }
+      });
+    }
+  })();
+</script>
+{% endblock %}

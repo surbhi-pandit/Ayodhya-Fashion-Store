@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}Seller: {{ seller.store_name }} | Admin Dashboard{% endblock %}
+
+{% block content %}
+<section class="catalog-header">
+  <div class="container" style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px;">
+    <div>
+      <span class="eyebrow">Seller Application &amp; Performance</span>
+      <h1 class="display-title" style="font-size: clamp(30px, 4vw, 42px); margin-top: 6px;">{{ seller.store_name }}</h1>
+    </div>
+    <a href="{% url 'store:admin_sellers_list' %}" class="btn btn-outline btn-sm">&larr; Back to Sellers</a>
+  </div>
+</section>
+
+<div class="container" style="padding: 28px 24px 72px; display: grid; gap: 22px;">
+  <div class="kpi-grid">
+    <div class="kpi-card"><span class="eyebrow">Total Revenue</span><div class="kpi-val">₹{{ revenue|floatformat:0 }}</div></div>
+    <div class="kpi-card"><span class="eyebrow">Orders</span><div class="kpi-val">{{ orders_count }}</div></div>
+    <div class="kpi-card"><span class="eyebrow">Units Sold</span><div class="kpi-val">{{ units_sold }}</div></div>
+    <div class="kpi-card"><span class="eyebrow">Products</span><div class="kpi-val">{{ products|length }}</div></div>
+  </div>
+
+  <div class="two-col-layout" style="padding: 0;">
+    <div class="panel-card">
+      <span class="eyebrow">Registration Details</span>
+      <div class="spec-card" style="margin-top: 12px;">
+        <div class="spec-row"><span>Status</span><span class="status-pill {% if seller.approval_status == 'APPROVED' %}paid{% endif %}">{{ seller.get_approval_status_display }}</span></div>
+        <div class="spec-row"><span>Owner</span><strong>{{ seller.full_name }}</strong></div>
+        <div class="spec-row"><span>Email</span><strong>{{ seller.email }}</strong></div>
+        <div class="spec-row"><span>Phone</span><strong>{{ seller.phone }}</strong></div>
+        <div class="spec-row"><span>Business Address</span><strong>{{ seller.business_address }}</strong></div>
+        <div class="spec-row"><span>GST Number</span><strong>{{ seller.gst_number|default:"Not provided" }}</strong></div>
+        <div class="spec-row"><span>PAN Number</span><strong>{{ seller.pan_number|default:"Not provided" }}</strong></div>
+        <div class="spec-row"><span>Description</span><strong>{{ seller.store_description|default:"—" }}</strong></div>
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <span class="eyebrow">Admin Decision</span>
+      <h2 style="font-family: var(--font-serif); font-size: 24px; margin: 4px 0 14px;">Update Seller Status</h2>
+      <form method="post" action="{% url 'store:admin_seller_action' seller.id %}" style="display: grid; gap: 12px;">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.path }}">
+        <div class="form-field">
+          <label for="admin_notes">Admin Notes (included in email notification)</label>
+          <textarea name="admin_notes" id="admin_notes" rows="3">{{ seller.admin_notes }}</textarea>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button type="submit" name="action" value="approve" class="btn btn-primary btn-sm">Approve</button>
+          <button type="submit" name="action" value="reject" class="btn btn-outline btn-sm">Reject</button>
+          <button type="submit" name="action" value="suspend" class="btn btn-outline btn-sm">Suspend</button>
+          <button type="submit" name="action" value="reactivate" class="btn btn-accent btn-sm">Reactivate</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="panel-card">
+    <span class="eyebrow">Seller Catalog</span>
+    <div class="data-table-wrap" style="margin-top: 12px;">
+      <table class="data-table">
+        <thead><tr><th>Product</th><th>SKU</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for p in products %}
+            <tr>
+              <td><strong>{{ p.name }}</strong></td>
+              <td><code>{{ p.sku }}</code></td>
+              <td>{{ p.category.name }}</td>
+              <td>₹{{ p.price }}</td>
+              <td>{{ p.stock }}</td>
+              <td>{% if p.is_active %}<span class="status-pill paid">Active</span>{% else %}<span class="status-pill">Inactive</span>{% endif %}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6">This seller has not listed any products yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

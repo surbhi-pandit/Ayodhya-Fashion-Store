@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}Seller Approval Status | Ayodhya Fashion Store{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 56px 24px 80px; max-width: 680px;">
+  <div class="panel-card" style="padding: 36px;">
+    <span class="eyebrow">Seller Portal &middot; Status</span>
+    <h1 class="display-title" style="font-size: 36px; margin: 8px 0 12px;">
+      {% if seller %}{{ seller.store_name }}{% else %}Seller Account{% endif %}
+    </h1>
+
+    {% if seller %}
+      <p style="margin: 0 0 16px;">
+        <strong>Approval Status:</strong>
+        <span class="status-pill {% if seller.approval_status == 'APPROVED' %}paid{% endif %}">{{ seller.get_approval_status_display }}</span>
+      </p>
+      <p style="color: var(--ink-secondary); font-size: 14px; margin: 0 0 18px;">
+        {% if status_notice %}
+          {{ status_notice }}
+        {% elif seller.approval_status == 'PENDING' %}
+          Thank you for registering! Your seller application is under administrator review. You will be notified by email once approved.
+        {% elif seller.approval_status == 'REJECTED' %}
+          Your seller application was rejected by an administrator. Please review any notes below or contact support.
+        {% elif seller.approval_status == 'SUSPENDED' or not seller.is_active %}
+          Your seller account is currently suspended. Publishing products and managing orders are disabled until an administrator reactivates your store.
+        {% endif %}
+      </p>
+
+      {% if seller.admin_notes %}
+        <div class="panel-card" style="background: var(--bg-stone); padding: 14px 16px; margin-bottom: 18px; font-size: 13px;">
+          <strong>Administrator Notes:</strong> {{ seller.admin_notes }}
+        </div>
+      {% endif %}
+
+      <div class="spec-card" style="margin-top: 12px;">
+        <div class="spec-row"><span>Applicant</span><strong>{{ seller.full_name }}</strong></div>
+        <div class="spec-row"><span>Email</span><strong>{{ seller.email }}</strong></div>
+        <div class="spec-row"><span>Phone</span><strong>{{ seller.phone }}</strong></div>
+        <div class="spec-row"><span>Business Address</span><strong>{{ seller.business_address }}</strong></div>
+        {% if seller.gst_number %}<div class="spec-row"><span>GST</span><strong>{{ seller.gst_number }}</strong></div>{% endif %}
+        {% if seller.pan_number %}<div class="spec-row"><span>PAN</span><strong>{{ seller.pan_number }}</strong></div>{% endif %}
+      </div>
+    {% endif %}
+
+    <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px;">
+      <a href="{% url 'store:seller_profile' %}" class="btn btn-outline btn-sm">Update Store Details</a>
+      <a href="{% url 'store:home' %}" class="btn btn-primary btn-sm">Browse Marketplace</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

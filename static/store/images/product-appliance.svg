@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 660">
+  <rect width="600" height="660" fill="#f3efea"/>
+  <ellipse cx="300" cy="548" rx="195" ry="20" fill="#d5cbc0" opacity="0.7"/>
+  <!-- Front Load Washing Machine / Kitchen Appliance -->
+  <rect x="135" y="150" width="330" height="380" rx="22" fill="#fbf9f6" stroke="#d4cdc2" stroke-width="4"/>
+  <rect x="135" y="150" width="330" height="64" rx="22" fill="#e5e0d8"/>
+  <circle cx="300" cy="182" r="16" fill="#27272a"/>
+  <rect x="170" y="174" width="70" height="16" rx="4" fill="#a8a29e"/>
+  <rect x="360" y="172" width="70" height="20" rx="6" fill="#18181b"/>
+  <circle cx="395" cy="182" r="4" fill="#c26d4a"/>
+  <!-- Glass Drum Door -->
+  <circle cx="300" cy="365" r="110" fill="#d4cdc2" stroke="#a8a29e" stroke-width="5"/>
+  <circle cx="300" cy="365" r="88" fill="#18181b"/>
+  <path d="M235 340 Q275 305 335 335" fill="none" stroke="#52525b" stroke-width="6" stroke-linecap="round"/>
+  <path d="M235 390 Q300 420 365 375" fill="none" stroke="#c26d4a" stroke-width="4" stroke-linecap="round" opacity="0.65"/>
+</svg>

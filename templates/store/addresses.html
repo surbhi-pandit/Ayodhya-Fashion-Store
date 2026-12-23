@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Addresses | Ayodhya Fashion{% endblock %}
+
+{% block content %}
+<section class="catalog-header">
+  <div class="container">
+    <span class="eyebrow">Account Settings</span>
+    <h1 class="display-title" style="font-size: clamp(34px, 4vw, 48px); margin-top: 8px;">Saved Delivery Addresses</h1>
+    <p style="margin: 8px 0 0; font-size: 14px; color: var(--ink-secondary);">
+      Enter your delivery address and 6-digit Indian PIN code manually to save it for faster checkout.
+    </p>
+  </div>
+</section>
+
+<div class="container">
+  <div class="two-col-layout">
+    <div>
+      {% if addresses %}
+        <div class="addr-cards-grid" style="grid-template-columns: 1fr;">
+          {% for addr in addresses %}
+            <div class="addr-card {% if addr.is_default %}is-selected{% endif %}">
+              <div class="addr-card-top">
+                <div class="addr-card-badges">
+                  <span class="addr-type-badge">{{ addr.label }}</span>
+                  {% if addr.is_default %}<span class="status-pill paid">Default</span>{% endif %}
+                </div>
+                <span style="font-size: 12px; font-weight: 700; color: var(--ink-muted);">PIN {{ addr.postal_code }}</span>
+              </div>
+              <div class="addr-card-body">
+                <strong>{{ addr.full_name }}</strong>
+                {{ addr.display_address_line }}{% if addr.landmark %}, {{ addr.landmark }}{% endif %}<br>
+                {{ addr.city }}, {{ addr.state }} &ndash; <strong>{{ addr.postal_code }}</strong>, {{ addr.country }}<br>
+                <span>Phone: {{ addr.phone }}</span>
+              </div>
+              <div class="addr-card-actions">
+                <a href="{% url 'store:address_edit' addr.id %}" class="addr-action-btn">Edit</a>
+                {% if not addr.is_default %}
+                  <form action="{% url 'store:address_set_default' addr.id %}" method="post" style="display: inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="addr-action-btn">Set Default</button>
+                  </form>
+                {% endif %}
+                <form action="{% url 'store:address_delete' addr.id %}" method="post" style="display: inline;" onsubmit="return confirm('Delete this saved address?');">
+                  {% csrf_token %}
+                  <button type="submit" class="addr-action-btn addr-action-btn--danger">Delete</button>
+                </form>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="addr-empty-state">
+          <strong style="font-size: 16px;">No saved addresses yet</strong>
+          <p style="margin: 0; color: var(--ink-secondary); max-width: 42ch;">
+            Fill in your delivery address and 6-digit PIN code in the form to save it to your account.
+          </p>
+        </div>
+      {% endif %}
+    </div>
+
+    <aside class="panel-card">
+      <span class="eyebrow">{% if editing_address %}Edit Address{% else %}New Address{% endif %}</span>
+      <h2 style="font-family: var(--font-serif); font-size: 26px; margin: 6px 0 18px;">
+        {% if editing_address %}Update Delivery Address{% else %}Add Delivery Address{% endif %}
+      </h2>
+
+      <form method="post" style="display: grid; gap: 12px;" id="manual-address-form">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+          <div class="flash-msg error">{{ form.non_field_errors|join:", " }}</div>
+        {% endif %}
+
+        {% for field in form %}
+          {% if field.name == 'postal_code' %}
+            <div class="form-field">
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+              <div class="pin-check-row">
+                {{ field }}
+                <button type="button" id="addr-verify-pin-btn" class="btn btn-outline btn-sm">Check PIN</button>
+              </div>
+              <div id="addr-pin-status" class="pin-status-msg" aria-live="polite"></div>
+              {% if field.errors %}<span class="field-error">{{ field.errors|join:", " }}</span>{% endif %}
+            </div>
+          {% elif field.name == 'is_default' %}
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-secondary); cursor: pointer;">
+              {{ field }}
+              <span>Set as my default delivery address</span>
+            </label>
+          {% else %}
+            <div class="form-field">
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}<span class="field-error">{{ field.errors|join:", " }}</span>{% endif %}
+            </div>
+          {% endif %}
+        {% endfor %}
+
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px;">
+          <button type="submit" class="btn btn-primary" style="flex: 1;">
+            {% if editing_address %}Update Address{% else %}Save Address{% endif %}
+          </button>
+          {% if editing_address %}
+            <a href="{% url 'store:addresses' %}" class="btn btn-outline">Cancel</a>
+          {% endif %}
+        </div>
+      </form>
+    </aside>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const pinInput = document.getElementById('{{ form.postal_code.id_for_label }}');
+    const verifyBtn = document.getElementById('addr-verify-pin-btn');
+    const statusEl = document.getElementById('addr-pin-status');
+    const cityInput = document.getElementById('{{ form.city.id_for_label }}');
+
+    if (pinInput) {
+      pinInput.addEventListener('input', () => {
+        pinInput.value = pinInput.value.replace(/\D/g, '').slice(0, 6);
+      });
+    }
+
+    if (verifyBtn && pinInput && statusEl) {
+      verifyBtn.addEventListener('click', async () => {
+        const pin = pinInput.value.replace(/\D/g, '');
+        if (!/^[1-9][0-9]{5}$/.test(pin)) {
+          statusEl.textContent = 'Enter a valid 6-digit Indian PIN code (e.g. 400001).';
+          statusEl.className = 'pin-status-msg is-error';
+          pinInput.focus();
+          return;
+        }
+        statusEl.textContent = 'Checking PIN code...';
+        statusEl.className = 'pin-status-msg';
+        try {
+          const res = await fetch(`/api/check-pincode/?pin=${encodeURIComponent(pin)}`);
+          const data = await res.json();
+          if (res.ok && data.ok) {
+            statusEl.textContent = data.message;
+            statusEl.className = 'pin-status-msg is-ok';
+            if (cityInput && !cityInput.value.trim() && data.region) {
+              cityInput.value = data.region.split('/')[0].trim();
+            }
+          } else {
+            statusEl.textContent = data.error || 'Could not verify this PIN code.';
+            statusEl.className = 'pin-status-msg is-error';
+          }
+        } catch {
+          statusEl.textContent = 'Network error while checking PIN code.';
+          statusEl.className = 'pin-status-msg is-error';
+        }
+      });
+    }
+  })();
+</script>
+{% endblock %}
