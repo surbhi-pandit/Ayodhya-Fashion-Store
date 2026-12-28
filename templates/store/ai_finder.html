@@ -5,12 +5,12 @@
 {% block content %}
 <section class="catalog-header">
   <div class="container">
-    <span class="ai-pill">&#10024; AI Product Recommendation Engine</span>
+    <span class="ai-pill">&#10024; Gemini LLM + Product Catalog RAG</span>
     <h1 class="display-title" style="font-size: clamp(34px, 4.2vw, 52px); margin-top: 10px;">
       Smart AI Product Finder
     </h1>
     <p style="color: var(--ink-secondary); max-width: 64ch; margin: 10px 0 0;">
-      Enter your need, occasion, or budget in plain language. Our recommendation engine parses intent, synonyms, categories, and price constraints to rank the best matches.
+      Describe what you need, an occasion, or a budget in plain language. Our AI searches the store's Product Catalog knowledge base using Gemini LLM + RAG and ranks real in-stock matches.
     </p>
 
     <form method="get" action="{% url 'store:ai_finder' %}" class="ai-prompt-form" style="margin-top: 22px;">
@@ -45,10 +45,22 @@
           {% endif %}
         </h2>
       </div>
-      {% if max_budget %}
-        <span class="status-pill paid">Detected Budget Cap: ₹{{ max_budget|floatformat:0 }}</span>
-      {% endif %}
+      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+        {% if ai_engine == 'llm_rag' %}
+          <span class="status-pill paid">&#10024; Gemini LLM + Catalog RAG</span>
+        {% else %}
+          <span class="status-pill">Local Smart Match</span>
+        {% endif %}
+        {% if max_budget %}
+          <span class="status-pill paid">Detected Budget Cap: ₹{{ max_budget|floatformat:0 }}</span>
+        {% endif %}
+      </div>
     </div>
+    {% if ai_summary %}
+      <div class="panel-card" style="padding: 14px 18px; margin-bottom: 22px; background: var(--accent-soft); border-color: #e2b89e;">
+        <p style="margin: 0; font-size: 14px; color: var(--ink-primary);"><strong>AI Summary:</strong> {{ ai_summary }}</p>
+      </div>
+    {% endif %}
   {% else %}
     <div class="section-heading">
       <div>

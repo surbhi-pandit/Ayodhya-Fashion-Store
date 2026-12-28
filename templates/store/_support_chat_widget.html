@@ -1,0 +1,82 @@
+<!-- RAG AI Customer Support Chatbot Window (Proxied via Django /api/support-chat/) -->
+<section
+  id="support-chat-window"
+  class="support-chat-window"
+  role="dialog"
+  aria-modal="false"
+  aria-label="Ayodhya Fashion Store Customer Support"
+  aria-hidden="true"
+  hidden
+>
+  <header class="support-chat-header">
+    <div class="support-chat-brand">
+      <div class="support-chat-avatar" aria-hidden="true">AF</div>
+      <div>
+        <h2 class="support-chat-title">Ayodhya Fashion</h2>
+        <div class="support-chat-status">
+          <span class="support-chat-status-dot" aria-hidden="true"></span>
+          <span id="support-chat-status-text">AI Customer Support</span>
+        </div>
+      </div>
+    </div>
+    <div class="support-chat-actions">
+      <button
+        type="button"
+        id="support-chat-clear"
+        class="support-chat-icon-btn"
+        aria-label="Clear conversation"
+        title="Clear conversation"
+      >&#8635;</button>
+      <button
+        type="button"
+        id="support-chat-close"
+        class="support-chat-icon-btn"
+        aria-label="Close chat"
+        title="Close chat"
+      >&times;</button>
+    </div>
+  </header>
+
+  <div id="support-chat-messages" class="support-chat-messages" aria-live="polite">
+    <div class="support-chat-divider"><span>Customer Support</span></div>
+
+    <div class="support-chat-row is-bot">
+      <div class="support-chat-msg-avatar" aria-hidden="true">AF</div>
+      <div class="support-chat-msg-content">
+        <div class="support-chat-bubble is-bot">Hello! Welcome to Ayodhya Fashion Store. How can I help you today?</div>
+        <span class="support-chat-time">Just now</span>
+      </div>
+    </div>
+
+    <div class="support-chat-quick">
+      <p>Quick questions:</p>
+      <button type="button" class="support-chat-quick-btn" data-question="What is your return policy?">What is your return policy?</button>
+      <button type="button" class="support-chat-quick-btn" data-question="How can I track my order?">How can I track my order?</button>
+      <button type="button" class="support-chat-quick-btn" data-question="What are the shipping charges?">What are the shipping charges?</button>
+      <button type="button" class="support-chat-quick-btn" data-question="How can I request an exchange?">How can I request an exchange?</button>
+      <button type="button" class="support-chat-quick-btn" data-question="What payment methods are available?">What payment methods are available?</button>
+    </div>
+  </div>
+
+  <footer class="support-chat-footer">
+    <form id="support-chat-form" class="support-chat-form">
+      <input
+        type="text"
+        id="support-chat-input"
+        class="support-chat-input"
+        placeholder="Ask about returns, orders, shipping..."
+        autocomplete="off"
+        maxlength="2000"
+        aria-label="Type your support message"
+        required
+      >
+      <button type="submit" id="support-chat-send" class="support-chat-send" aria-label="Send message">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M22 2L11 13"></path>
+          <path d="M22 2L15 22L11 13L2 9L22 2Z"></path>
+        </svg>
+      </button>
+    </form>
+    <div class="support-chat-note">Powered by AI &middot; Ayodhya Fashion Store</div>
+  </footer>
+</section>

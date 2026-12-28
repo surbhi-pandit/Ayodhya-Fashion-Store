@@ -1,0 +1,215 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Ayodhya Fashion - Customer Support</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+          rel="stylesheet">
+</head>
+
+<body>
+
+    <!-- Floating Chat Button -->
+
+    <button id="chat-toggle"
+            class="chat-toggle"
+            aria-label="Open customer support chat"
+            aria-expanded="false">
+
+        <svg id="chat-icon"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.8">
+
+            <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8
+                     8.5 8.5 0 0 1-7.6 4.7
+                     8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7
+                     a8.4 8.4 0 0 1-.9-3.8
+                     8.5 8.5 0 0 1 4.7-7.6
+                     8.4 8.4 0 0 1 3.8-.9h.5
+                     a8.5 8.5 0 0 1 8 8z"/>
+        </svg>
+
+        <span class="notification-dot"></span>
+
+    </button>
+
+
+    <!-- Chat Window -->
+
+    <section id="chat-window"
+             class="chat-window"
+             aria-label="Ayodhya Fashion customer support"
+             aria-hidden="true">
+
+        <!-- Chat Header -->
+
+        <header class="chat-header">
+
+            <div class="brand-info">
+
+                <div class="brand-avatar">AF</div>
+
+                <div>
+
+                    <h2>Ayodhya Fashion</h2>
+
+                    <div class="online-status">
+                        <span></span>
+                        AI Customer Support
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="header-actions">
+
+                <button id="clear-chat"
+                        aria-label="Clear conversation"
+                        title="Clear conversation">
+
+                    &#8635;
+
+                </button>
+
+                <button id="close-chat"
+                        aria-label="Close chat"
+                        title="Close chat">
+
+                    &times;
+
+                </button>
+
+            </div>
+
+        </header>
+
+
+        <!-- Chat Messages -->
+
+        <main id="chat-messages"
+              class="chat-messages"
+              aria-live="polite">
+
+            <div class="date-divider">
+                <span>Customer Support</span>
+            </div>
+
+            <div class="message-row bot-row">
+
+                <div class="message-avatar">AF</div>
+
+                <div class="message-content">
+
+                    <div class="message-bubble bot-bubble">
+
+                        Hello! Welcome to Ayodhya Fashion.
+
+                        <br><br>
+
+                        I'm your AI shopping assistant.
+                        How can I help you today?
+
+                    </div>
+
+                    <span class="message-time">Just now</span>
+
+                </div>
+
+            </div>
+
+
+            <!-- Quick Questions -->
+
+            <div class="quick-questions">
+
+                <p>How can I help you?</p>
+
+                <button class="quick-btn"
+                        data-question="How can I return a product?">
+                    Return a product
+                </button>
+
+                <button class="quick-btn"
+                        data-question="How can I track my order?">
+                    Track my order
+                </button>
+
+                <button class="quick-btn"
+                        data-question="What are the payment and refund policies?">
+                    Payments & Refunds
+                </button>
+
+                <button class="quick-btn"
+                        data-question="What is the shipping and delivery policy?">
+                    Shipping & Delivery
+                </button>
+
+            </div>
+
+        </main>
+
+
+        <!-- Chat Input -->
+
+        <footer class="chat-footer">
+
+            <form id="chat-form">
+
+                <input
+                    type="text"
+                    id="user-input"
+                    placeholder="Type your message..."
+                    autocomplete="off"
+                    maxlength="2000"
+                    aria-label="Type your message"
+                    required
+                >
+
+                <button type="submit"
+                        id="send-btn"
+                        aria-label="Send message">
+
+                    <svg viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="2">
+
+                        <path d="M22 2L11 13"/>
+
+                        <path d="M22 2L15 22L11 13L2 9L22 2Z"/>
+
+                    </svg>
+
+                </button>
+
+            </form>
+
+            <div class="footer-note">
+                Powered by AI · Ayodhya Fashion
+            </div>
+
+        </footer>
+
+    </section>
+
+
+    <script src="script.js"></script>
+
+</body>
+
+</html>

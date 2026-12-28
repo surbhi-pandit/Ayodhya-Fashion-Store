@@ -17,18 +17,31 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # Load environment variables from .env if present (never overrides existing env vars)
-try:
-    from dotenv import load_dotenv
+def _load_env_file(path: Path) -> None:
+    try:
+        if not path.is_file():
+            return
+        try:
+            from dotenv import load_dotenv
 
-    load_dotenv(BASE_DIR / '.env')
-except ImportError:
-    _env_file = BASE_DIR / '.env'
-    if _env_file.exists():
-        for _line in _env_file.read_text(encoding='utf-8').splitlines():
-            _line = _line.strip()
-            if _line and not _line.startswith('#') and '=' in _line:
-                _k, _v = _line.split('=', 1)
-                os.environ.setdefault(_k.strip(), _v.strip().strip('"').strip("'"))
+            load_dotenv(path, override=False)
+        except ImportError:
+            for _line in path.read_text(encoding='utf-8').splitlines():
+                _line = _line.strip()
+                if _line and not _line.startswith('#') and '=' in _line:
+                    _k, _v = _line.split('=', 1)
+                    os.environ.setdefault(_k.strip(), _v.strip().strip('"').strip("'"))
+    except OSError:
+        # Ignore unreadable sibling/optional .env files cleanly
+        return
+
+
+_load_env_file(BASE_DIR / '.env')
+# Load GEMINI_API_KEY from embedded chatbot folder (or legacy sibling folder) if not set in root .env
+if not os.environ.get('GEMINI_API_KEY'):
+    _load_env_file(BASE_DIR / 'AI-Customer-Support-Chatbot' / '.env')
+if not os.environ.get('GEMINI_API_KEY'):
+    _load_env_file(BASE_DIR.parent / 'Customer-support-Chatbot' / '.env')
 
 
 # Quick-start development settings - unsuitable for production
@@ -180,6 +193,21 @@ SMS_LOG_PATH = BASE_DIR / 'sent_notifications' / 'sms_log.txt'
 KOVA_UPI_VPA = os.environ.get('KOVA_UPI_VPA', 'ayodhyafashion@okaxis')
 KOVA_UPI_MERCHANT = 'Ayodhya Fashion'
 RAZORPAY_KEY_ID = os.environ.get('RAZORPAY_KEY_ID', '')
+
+# RAG AI Customer Support Chatbot (runs embedded inside Django by default)
+CHATBOT_MODE = os.environ.get('CHATBOT_MODE', 'embedded').strip().lower()
+GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY', '')
+CHATBOT_GEMINI_MODEL = os.environ.get('CHATBOT_GEMINI_MODEL', 'gemini-3.5-flash-lite')
+CHATBOT_EMBEDDING_MODEL = os.environ.get('CHATBOT_EMBEDDING_MODEL', 'sentence-transformers/all-mpnet-base-v2')
+CHATBOT_COLLECTION_NAME = os.environ.get('CHATBOT_COLLECTION_NAME', 'ayodhya_fashion_mpnet')
+CHATBOT_VECTOR_DB_DIR = os.environ.get('CHATBOT_VECTOR_DB_DIR', '')
+CHATBOT_HISTORY_DB_PATH = os.environ.get('CHATBOT_HISTORY_DB_PATH', '')
+
+# Optional remote FastAPI mode (only used when CHATBOT_MODE=remote)
+CHATBOT_API_URL = os.environ.get('CHATBOT_API_URL', 'http://127.0.0.1:8001').rstrip('/')
+CHATBOT_INTERNAL_API_KEY = os.environ.get('CHATBOT_INTERNAL_API_KEY', '')
+CHATBOT_CONNECT_TIMEOUT = float(os.environ.get('CHATBOT_CONNECT_TIMEOUT', '5'))
+CHATBOT_REQUEST_TIMEOUT = float(os.environ.get('CHATBOT_REQUEST_TIMEOUT', '45'))
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field

@@ -1,7 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path, reverse_lazy
 
-from . import api_views, customer_views, dashboard_views, pwa_views, seller_views, views
+from . import api_views, customer_views, dashboard_views, pwa_views, seller_views, support_chat_views, views
 
 app_name = 'store'
 
@@ -89,6 +89,11 @@ urlpatterns = [
     path('api/cart/', api_views.api_cart_summary, name='api_cart_summary'),
     path('api/wishlist/', api_views.api_wishlist_summary, name='api_wishlist_summary'),
     path('api/orders/<str:order_number>/', api_views.api_order_status, name='api_order_status'),
+
+    # RAG AI Customer Support Chatbot Proxy (session-isolated & CSRF-protected)
+    path('api/support-chat/', support_chat_views.support_chat_send, name='support_chat_send'),
+    path('api/support-chat/history/', support_chat_views.support_chat_history, name='support_chat_history'),
+    path('api/support-chat/health/', support_chat_views.support_chat_health, name='support_chat_health'),
 
     # Saved Address APIs
     path('api/addresses/', api_views.api_addresses, name='api_addresses'),

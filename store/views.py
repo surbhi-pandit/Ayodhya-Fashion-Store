@@ -51,6 +51,7 @@ from .models import (
 )
 from .notifications import dispatch_order_confirmations
 from .permissions import get_dashboard_url, is_admin, visible_products_queryset
+from . import support_chat_rag
 from .recommender import (
     ai_intent_recommend,
     get_cart_companion_recommendations,
@@ -334,21 +335,53 @@ def catalog(request):
 
 
 def ai_finder(request):
-    """Interactive AI Shopping Assistant matching natural-language queries & budgets."""
-    prompt = request.GET.get('prompt', '').strip()
+    """Interactive AI Shopping Assistant powered by Gemini LLM + Product Catalog RAG.
+
+    Reuses the embedded ChromaDB vector store and Gemini client from
+    `store.support_chat_rag`, falling back seamlessly to local TF-IDF ranking
+    (`ai_intent_recommend`) when the LLM or vector store is unavailable.
+    """
+    prompt = request.GET.get('prompt', '').strip()[:500]
     category_slug = request.GET.get('category', '').strip()
     categories = Category.objects.all()
 
-    analysis = ai_intent_recommend(prompt, category_slug=category_slug, limit=8) if prompt else {
-        'results': get_personalized_recommendations(request, limit=4),
-        'max_budget': None,
-        'expanded_terms': [],
-    }
+    if prompt:
+        analysis = None
+        if getattr(settings, 'CHATBOT_MODE', 'embedded').strip().lower() != 'remote':
+            try:
+                candidate = support_chat_rag.recommend_products_with_llm_rag(
+                    prompt,
+                    category_slug=category_slug,
+                    limit=8,
+                )
+                if candidate.get('results') or candidate.get('ai_summary'):
+                    analysis = candidate
+            except support_chat_rag.ChatbotUnavailableError:
+                analysis = None
+            except Exception:
+                import logging
+                logging.getLogger(__name__).exception('LLM AI Finder failed; falling back to local recommender')
+                analysis = None
+
+        if analysis is None:
+            analysis = ai_intent_recommend(prompt, category_slug=category_slug, limit=8)
+            analysis['engine'] = 'local_fallback'
+            analysis['ai_summary'] = ''
+    else:
+        analysis = {
+            'results': get_personalized_recommendations(request, limit=4),
+            'max_budget': None,
+            'expanded_terms': [],
+            'engine': 'personalized',
+            'ai_summary': '',
+        }
 
     if _is_ajax(request):
         return JsonResponse({
             'ok': True,
             'prompt': prompt,
+            'engine': analysis.get('engine', 'local_fallback'),
+            'ai_summary': analysis.get('ai_summary', ''),
             'max_budget': analysis['max_budget'],
             'results': [
                 {
@@ -374,6 +407,8 @@ def ai_finder(request):
             'categories': categories,
             'recommendations': analysis['results'],
             'max_budget': analysis['max_budget'],
+            'ai_engine': analysis.get('engine', 'personalized'),
+            'ai_summary': analysis.get('ai_summary', ''),
             'sample_prompts': [
                 'iPhone or Samsung 5G smartphone',
                 'MacBook or gaming laptop under ₹120000',

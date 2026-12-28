@@ -347,33 +347,71 @@
 
   async function runFloatAiQuery(queryText) {
     if (!aiResults || !queryText) return;
-    aiResults.innerHTML = '<p style="font-size:12px;color:var(--ink-muted);">Finding best matches...</p>';
+    aiResults.innerHTML = '<p style="font-size:12px;color:var(--ink-muted);">Searching catalog with AI...</p>';
     try {
       const res = await fetch(`/ai-finder/?prompt=${encodeURIComponent(queryText)}`, {
         headers: { 'X-Requested-With': 'XMLHttpRequest' },
       });
       const data = await res.json();
+      aiResults.innerHTML = '';
+
+      if (data.ai_summary) {
+        const sumEl = document.createElement('p');
+        sumEl.style.cssText = 'margin:0;font-size:11.5px;line-height:1.45;padding:8px 10px;border-radius:8px;background:var(--accent-soft);color:var(--ink-primary);border:1px solid #e2b89e;';
+        sumEl.textContent = data.ai_summary;
+        aiResults.appendChild(sumEl);
+      }
+
       if (!data.results || !data.results.length) {
-        aiResults.innerHTML = '<p style="font-size:12px;color:var(--ink-muted);">No exact match found. Try "shirt", "phone", or "under 5000".</p>';
+        const empty = document.createElement('p');
+        empty.style.cssText = 'font-size:12px;color:var(--ink-muted);margin:0;';
+        empty.textContent = 'No exact match found. Try "shirt", "phone", or "under 5000".';
+        aiResults.appendChild(empty);
         return;
       }
-      aiResults.innerHTML = data.results
-        .slice(0, 4)
-        .map(
-          (r) => `
-          <a href="${r.url}" style="display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--border);border-radius:10px;background:var(--bg-page);">
-            <img src="${r.image_url}" alt="${r.name}" style="width:46px;height:52px;object-fit:cover;border-radius:6px;flex-shrink:0;">
-            <div style="min-width:0;flex:1;">
-              <strong style="display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${r.name}</strong>
-              <span style="display:block;font-size:11px;color:var(--ink-muted);">${r.reason}</span>
-            </div>
-            <div style="text-align:right;flex-shrink:0;">
-              <strong style="display:block;font-size:13px;">₹${r.price}</strong>
-              <span style="font-size:10px;color:var(--accent);font-weight:700;">${r.match_pct}%</span>
-            </div>
-          </a>`
-        )
-        .join('');
+
+      const badge = document.createElement('span');
+      badge.style.cssText = 'font-size:10px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--accent);';
+      badge.textContent = data.engine === 'llm_rag' ? '✨ Gemini LLM + Catalog RAG' : 'Local Smart Match';
+      aiResults.appendChild(badge);
+
+      data.results.slice(0, 4).forEach((r) => {
+        const link = document.createElement('a');
+        link.href = r.url;
+        link.style.cssText = 'display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--border);border-radius:10px;background:var(--bg-page);';
+
+        const img = document.createElement('img');
+        img.src = r.image_url;
+        img.alt = r.name;
+        img.style.cssText = 'width:46px;height:52px;object-fit:cover;border-radius:6px;flex-shrink:0;';
+
+        const meta = document.createElement('div');
+        meta.style.cssText = 'min-width:0;flex:1;';
+        const title = document.createElement('strong');
+        title.style.cssText = 'display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+        title.textContent = r.name;
+        const reason = document.createElement('span');
+        reason.style.cssText = 'display:block;font-size:11px;color:var(--ink-muted);';
+        reason.textContent = r.reason;
+        meta.appendChild(title);
+        meta.appendChild(reason);
+
+        const priceWrap = document.createElement('div');
+        priceWrap.style.cssText = 'text-align:right;flex-shrink:0;';
+        const priceEl = document.createElement('strong');
+        priceEl.style.cssText = 'display:block;font-size:13px;';
+        priceEl.textContent = `₹${r.price}`;
+        const pctEl = document.createElement('span');
+        pctEl.style.cssText = 'font-size:10px;color:var(--accent);font-weight:700;';
+        pctEl.textContent = `${r.match_pct}%`;
+        priceWrap.appendChild(priceEl);
+        priceWrap.appendChild(pctEl);
+
+        link.appendChild(img);
+        link.appendChild(meta);
+        link.appendChild(priceWrap);
+        aiResults.appendChild(link);
+      });
     } catch {
       aiResults.innerHTML = '<p style="font-size:12px;color:#b91c1c;">Could not fetch AI results right now.</p>';
     }
