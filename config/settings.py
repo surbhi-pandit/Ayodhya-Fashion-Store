@@ -37,10 +37,10 @@ def _load_env_file(path: Path) -> None:
 
 
 _load_env_file(BASE_DIR / '.env')
-# Load GEMINI_API_KEY from embedded chatbot folder (or legacy sibling folder) if not set in root .env
-if not os.environ.get('GEMINI_API_KEY'):
+# Load GEMINI_API_KEY / JINA_API_KEY from embedded chatbot folder if not set in root .env
+if not os.environ.get('GEMINI_API_KEY') or not os.environ.get('JINA_API_KEY'):
     _load_env_file(BASE_DIR / 'AI-Customer-Support-Chatbot' / '.env')
-if not os.environ.get('GEMINI_API_KEY'):
+if not os.environ.get('GEMINI_API_KEY') or not os.environ.get('JINA_API_KEY'):
     _load_env_file(BASE_DIR.parent / 'Customer-support-Chatbot' / '.env')
 
 
@@ -59,6 +59,18 @@ DEBUG = os.environ.get('DJANGO_DEBUG', 'true').strip().lower() in {'1', 'true', 
 _raw_hosts = os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1,*' if DEBUG else 'localhost,127.0.0.1')
 ALLOWED_HOSTS = [h.strip() for h in _raw_hosts.split(',') if h.strip()]
 
+# Automatically trust Render's assigned hostname when deployed on Render
+_render_host = os.environ.get('RENDER_EXTERNAL_HOSTNAME', '').strip()
+if _render_host and _render_host not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(_render_host)
+
+_raw_csrf = os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', '')
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in _raw_csrf.split(',') if o.strip()]
+if _render_host:
+    _render_origin = f'https://{_render_host}'
+    if _render_origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(_render_origin)
+
 
 # Application definition
 
@@ -74,6 +86,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -92,6 +105,8 @@ ENABLE_RATE_LIMITING = os.environ.get('ENABLE_RATE_LIMITING', 'true').lower() ==
 
 # Production-only HTTPS hardening (automatically active when DJANGO_DEBUG=false)
 if not DEBUG:
+    # Required behind Render's TLS-terminating reverse proxy to prevent redirect loops
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_SSL_REDIRECT = os.environ.get('DJANGO_SECURE_SSL_REDIRECT', 'true').lower() == 'true'
@@ -133,12 +148,21 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
+# Database — uses PostgreSQL when DATABASE_URL is set (Render/Neon/Supabase), else local SQLite
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / 'db.sqlite3',
     }
 }
+if os.environ.get('DATABASE_URL'):
+    import dj_database_url
+
+    DATABASES['default'] = dj_database_url.config(
+        conn_max_age=600,
+        conn_health_checks=True,
+        ssl_require=not DEBUG,
+    )
 
 
 # Password validation
@@ -178,6 +202,14 @@ USE_TZ = True
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+STORAGES = {
+    'default': {
+        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+    },
+    'staticfiles': {
+        'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage',
+    },
+}
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
@@ -222,9 +254,11 @@ RAZORPAY_KEY_ID = os.environ.get('RAZORPAY_KEY_ID', '')
 # RAG AI Customer Support Chatbot (runs embedded inside Django by default)
 CHATBOT_MODE = os.environ.get('CHATBOT_MODE', 'embedded').strip().lower()
 GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY', '')
+JINA_API_KEY = os.environ.get('JINA_API_KEY', '')
 CHATBOT_GEMINI_MODEL = os.environ.get('CHATBOT_GEMINI_MODEL', 'gemini-3.5-flash-lite')
-CHATBOT_EMBEDDING_MODEL = os.environ.get('CHATBOT_EMBEDDING_MODEL', 'sentence-transformers/all-mpnet-base-v2')
-CHATBOT_COLLECTION_NAME = os.environ.get('CHATBOT_COLLECTION_NAME', 'ayodhya_fashion_mpnet')
+CHATBOT_EMBEDDING_MODEL = os.environ.get('CHATBOT_EMBEDDING_MODEL', 'jina-embeddings-v5.1-omni-nano')
+CHATBOT_EMBEDDING_DIMENSIONS = int(os.environ.get('CHATBOT_EMBEDDING_DIMENSIONS', '768'))
+CHATBOT_COLLECTION_NAME = os.environ.get('CHATBOT_COLLECTION_NAME', 'ayodhya_fashion_jina')
 CHATBOT_VECTOR_DB_DIR = os.environ.get('CHATBOT_VECTOR_DB_DIR', '')
 CHATBOT_HISTORY_DB_PATH = os.environ.get('CHATBOT_HISTORY_DB_PATH', '')
 

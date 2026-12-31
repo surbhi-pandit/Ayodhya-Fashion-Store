@@ -1,14 +1,13 @@
 """Embedded RAG AI Customer Support Chatbot engine running directly inside Django.
 
-Uses the exact same stack and existing data store as the standalone chatbot:
+Uses lightweight cloud APIs (zero local PyTorch / HuggingFace RAM overhead):
 - LLM: Google Gemini (gemini-3.5-flash-lite via google-genai)
-- Embeddings: Hugging Face sentence-transformers/all-mpnet-base-v2
-- Vector Store: ChromaDB (chroma_db_mpnet / collection ayodhya_fashion_mpnet)
+- Embeddings: Jina AI HTTPS API (jina-embeddings-v5.1-omni-nano, 768 dims)
+- Vector Store: ChromaDB (chroma_db_jina / collection ayodhya_fashion_jina)
 - Conversational Memory: SQLite (chat_history.db, last 10 messages / 5 turns)
 
-Heavy ML components (embeddings, ChromaDB, Gemini client) are initialized lazily
-on first chat request with a thread lock so Django startup, migrations, checks,
-and unit tests remain fast and lightweight.
+Components are initialized lazily on first chat request with a thread lock so
+Django startup, migrations, checks, and unit tests remain fast and lightweight.
 """
 
 from __future__ import annotations
@@ -29,8 +28,9 @@ from django.conf import settings
 logger = logging.getLogger(__name__)
 
 MAX_HISTORY_MESSAGES = 10  # Last 5 user/assistant exchanges
-DEFAULT_MODEL_NAME = 'sentence-transformers/all-mpnet-base-v2'
-DEFAULT_COLLECTION_NAME = 'ayodhya_fashion_mpnet'
+DEFAULT_MODEL_NAME = 'jina-embeddings-v5.1-omni-nano'
+DEFAULT_EMBEDDING_DIMENSIONS = 768
+DEFAULT_COLLECTION_NAME = 'ayodhya_fashion_jina'
 DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite'
 RAG_CACHE_TTL_SECONDS = 900  # 15 minutes
 RAG_CACHE_MAX_ENTRIES = 128
@@ -90,9 +90,9 @@ def _resolve_vector_db_dir() -> Path:
     if configured:
         return Path(configured)
     candidates = [
-        Path(settings.BASE_DIR) / 'AI-Customer-Support-Chatbot' / 'chroma_db_mpnet',
-        Path(settings.BASE_DIR) / 'chatbot_data' / 'chroma_db_mpnet',
-        Path(settings.BASE_DIR).parent / 'Customer-support-Chatbot' / 'chroma_db_mpnet',
+        Path(settings.BASE_DIR) / 'AI-Customer-Support-Chatbot' / 'chroma_db_jina',
+        Path(settings.BASE_DIR) / 'chatbot_data' / 'chroma_db_jina',
+        Path(settings.BASE_DIR).parent / 'Customer-support-Chatbot' / 'chroma_db_jina',
     ]
     for path in candidates:
         if path.is_dir():
@@ -118,6 +118,10 @@ def _resolve_history_db_path() -> Path:
 
 def _get_gemini_api_key() -> str:
     return (getattr(settings, 'GEMINI_API_KEY', '') or os.environ.get('GEMINI_API_KEY', '')).strip()
+
+
+def _get_jina_api_key() -> str:
+    return (getattr(settings, 'JINA_API_KEY', '') or os.environ.get('JINA_API_KEY', '')).strip()
 
 
 def _get_history_connection() -> sqlite3.Connection:
@@ -209,29 +213,36 @@ def _ensure_rag_initialized():
                 'GEMINI_API_KEY is not configured. Add it to your .env file to enable AI support chat.'
             )
 
+        jina_api_key = _get_jina_api_key()
+        if not jina_api_key:
+            raise ChatbotUnavailableError(
+                'JINA_API_KEY is not configured. Add it to your .env file to enable Jina embeddings.'
+            )
+
         db_dir = _resolve_vector_db_dir()
         if not db_dir.is_dir():
             raise ChatbotUnavailableError(
-                f'Vector database directory not found at {db_dir}.'
+                f'Jina vector database not found at {db_dir}. Run build_vector_store.py inside AI-Customer-Support-Chatbot.'
             )
 
         try:
             from google import genai
             from langchain_chroma import Chroma
-            from langchain_huggingface import HuggingFaceEmbeddings
+            from .jina_embeddings import JinaEmbeddings
         except ImportError as exc:
             raise ChatbotUnavailableError(
-                'AI chatbot dependencies are not installed. Run: pip install -r requirements.txt'
+                'AI chatbot dependencies are not installed. Run: python -m pip install -r requirements.txt'
             ) from exc
 
         model_name = getattr(settings, 'CHATBOT_EMBEDDING_MODEL', DEFAULT_MODEL_NAME)
+        dimensions = int(getattr(settings, 'CHATBOT_EMBEDDING_DIMENSIONS', DEFAULT_EMBEDDING_DIMENSIONS))
         collection_name = getattr(settings, 'CHATBOT_COLLECTION_NAME', DEFAULT_COLLECTION_NAME)
 
         client = genai.Client(api_key=api_key)
-        embeddings = HuggingFaceEmbeddings(
-            model_name=model_name,
-            model_kwargs={'device': 'cpu'},
-            encode_kwargs={'normalize_embeddings': True},
+        embeddings = JinaEmbeddings(
+            api_key=jina_api_key,
+            model=model_name,
+            dimensions=dimensions,
         )
         vector_store = Chroma(
             collection_name=collection_name,
@@ -385,13 +396,14 @@ def answer_for_session(session_id: str, question: str) -> str:
 
 
 def check_health() -> dict:
-    """Return lightweight readiness status without forcing heavy model download."""
+    """Return lightweight readiness status without forcing external API calls."""
     api_key_ready = bool(_get_gemini_api_key())
+    jina_key_ready = bool(_get_jina_api_key())
     db_dir = _resolve_vector_db_dir()
     vector_db_exists = db_dir.is_dir()
 
     deps_missing = []
-    for mod in ('google.genai', 'chromadb', 'langchain_chroma', 'langchain_huggingface', 'sentence_transformers'):
+    for mod in ('google.genai', 'chromadb', 'langchain_chroma', 'requests'):
         try:
             if importlib.util.find_spec(mod) is None:
                 deps_missing.append(mod)
@@ -402,17 +414,20 @@ def check_health() -> dict:
         return {
             'status': 'healthy',
             'mode': 'embedded',
+            'embedding_provider': 'jina',
             'vector_database': 'connected',
             'stored_chunks': _rag_state['vector_store']._collection.count(),
             'conversation_memory': 'sqlite',
             'dependencies_installed': True,
         }
 
-    ok = api_key_ready and vector_db_exists and not deps_missing
+    ok = api_key_ready and jina_key_ready and vector_db_exists and not deps_missing
     return {
         'status': 'ready' if ok else 'unconfigured',
         'mode': 'embedded',
+        'embedding_provider': 'jina',
         'api_key_configured': api_key_ready,
+        'jina_key_configured': jina_key_ready,
         'vector_database': 'found' if vector_db_exists else 'missing',
         'dependencies_installed': not deps_missing,
         'missing_dependencies': deps_missing,

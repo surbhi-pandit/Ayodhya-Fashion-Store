@@ -1,6 +1,7 @@
 # Environment & secrets
 .env
 .env.local
+AI-Customer-Support-Chatbot/.env
 
 # Python & virtualenv
 .venv/
@@ -8,10 +9,15 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-# Database backups & runtime logs
+# Collected static files (generated during deploy by collectstatic)
+staticfiles/
+
+# Database backups, runtime logs & local chat DB
 backups/
 logs/
 sent_notifications/
+AI-Customer-Support-Chatbot/chroma_db_mpnet/
+AI-Customer-Support-Chatbot/chat_history.db
 
 # Downloaded media & generated reports
 media/

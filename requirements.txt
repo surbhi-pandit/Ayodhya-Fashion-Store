@@ -1,8 +1,9 @@
 # ============================================================
-# Ayodhya Fashion Store — Unified Requirements
-# Installs BOTH the Django storefront AND the embedded RAG
-# AI Customer Support Chatbot with a single command:
-#   pip install -r requirements.txt
+# Ayodhya Fashion Store — Unified Lightweight Requirements
+# Runs Django + Embedded RAG Chatbot (Gemini + Jina API + ChromaDB)
+# with ZERO local PyTorch / HuggingFace RAM overhead (~150-250 MB).
+# Install all dependencies at once:
+#   python -m pip install -r requirements.txt
 # ============================================================
 
 # Django Storefront Core
@@ -11,14 +12,18 @@ Pillow>=10.4,<13.0
 requests>=2.32,<3.0
 python-dotenv>=1.0,<2.0
 
-# Embedded RAG AI Customer Support Chatbot (Gemini + ChromaDB + HF Embeddings)
+# Production Web Server, Static Files & PostgreSQL (Render deployment)
+gunicorn>=22.0,<24.0
+whitenoise>=6.7,<7.0
+dj-database-url>=2.2,<4.0
+psycopg[binary]>=3.2,<4.0
+
+# Embedded RAG AI Customer Support Chatbot (Gemini LLM + Jina Embeddings + ChromaDB)
 google-genai==3.12.0
 chromadb==1.5.9
 langchain-chroma==1.2.0
-langchain-huggingface==1.3.0
-sentence-transformers==6.3.0
 
-# Knowledge Base PDF Ingestion (for optional vector store rebuilds)
+# Knowledge Base PDF Ingestion (for running build_vector_store.py)
 langchain-community==0.4.2
 langchain-text-splitters==1.2.0
 pypdf==7.4.2

@@ -1,0 +1,44 @@
+services:
+  - type: web
+    name: ayodhya-fashion-store
+    runtime: python
+    plan: free
+    buildCommand: bash build.sh
+    startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --timeout 120
+    healthCheckPath: /manifest.json
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: CHATBOT_MODE
+        value: embedded
+      - key: CHATBOT_EMBEDDING_MODEL
+        value: jina-embeddings-v5.1-omni-nano
+      - key: CHATBOT_EMBEDDING_DIMENSIONS
+        value: "768"
+      - key: CHATBOT_COLLECTION_NAME
+        value: ayodhya_fashion_jina
+      - key: ENABLE_RATE_LIMITING
+        value: "true"
+      # Fill in your secret values manually in the Render Dashboard:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: JINA_API_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: EMAIL_HOST
+        value: smtp.gmail.com
+      - key: EMAIL_PORT
+        value: "587"
+      - key: EMAIL_USE_TLS
+        value: "true"
+      - key: EMAIL_HOST_USER
+        sync: false
+      - key: EMAIL_HOST_PASSWORD
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false

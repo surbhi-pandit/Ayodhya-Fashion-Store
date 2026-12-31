@@ -2,29 +2,34 @@ import os
 
 from dotenv import load_dotenv
 from google import genai
-
-from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_chroma import Chroma
+
+from jina_embeddings import JinaEmbeddings
 
 
 load_dotenv()
 
-DB_DIR = "./chroma_db_mpnet"
-COLLECTION_NAME = "ayodhya_fashion_mpnet"
-MODEL_NAME = "sentence-transformers/all-mpnet-base-v2"
+DB_DIR = "./chroma_db_jina"
+COLLECTION_NAME = "ayodhya_fashion_jina"
+MODEL_NAME = "jina-embeddings-v5.1-omni-nano"
+DIMENSIONS = int(os.getenv("CHATBOT_EMBEDDING_DIMENSIONS", "768"))
 GEMINI_MODEL = "gemini-3.5-flash-lite"
 
 API_KEY = os.getenv("GEMINI_API_KEY")
 if not API_KEY:
     raise ValueError("GEMINI_API_KEY not found!")
 
+JINA_API_KEY = os.getenv("JINA_API_KEY")
+if not JINA_API_KEY:
+    raise ValueError("JINA_API_KEY not found!")
+
 client = genai.Client(api_key=API_KEY)
 print("Gemini initialized successfully!")
 
-embeddings = HuggingFaceEmbeddings(
-    model_name=MODEL_NAME,
-    model_kwargs={"device": "cpu"},
-    encode_kwargs={"normalize_embeddings": True}
+embeddings = JinaEmbeddings(
+    api_key=JINA_API_KEY,
+    model=MODEL_NAME,
+    dimensions=DIMENSIONS,
 )
 
 vector_store = Chroma(

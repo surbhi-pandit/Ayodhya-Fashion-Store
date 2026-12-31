@@ -288,3 +288,30 @@ class LLMAIFinderTests(TestCase):
         self.assertGreater(fake_client.interactions.create.call_count, 1)
         support_chat_rag.clear_rag_caches()
 
+    @patch('store.jina_embeddings.requests.post')
+    def test_jina_embeddings_client_uses_rag_task_hints_and_sorts_indices(self, mock_post):
+        from .jina_embeddings import JinaEmbeddings
+
+        emb = JinaEmbeddings(api_key='jina-test-key', model='jina-embeddings-v5.1-omni-nano', dimensions=768)
+
+        # embed_documents must use retrieval.passage and sort out-of-order responses by index
+        mock_post.return_value = _mock_response({
+            'data': [
+                {'index': 1, 'embedding': [0.2, 0.3]},
+                {'index': 0, 'embedding': [0.1, 0.9]},
+            ]
+        })
+        doc_vecs = emb.embed_documents(['doc zero', 'doc one'])
+        self.assertEqual(doc_vecs, [[0.1, 0.9], [0.2, 0.3]])
+        sent_doc = mock_post.call_args.kwargs['json']
+        self.assertEqual(sent_doc['model'], 'jina-embeddings-v5.1-omni-nano')
+        self.assertEqual(sent_doc['task'], 'retrieval.passage')
+        self.assertEqual(sent_doc['dimensions'], 768)
+        self.assertEqual(mock_post.call_args.kwargs['headers']['Authorization'], 'Bearer jina-test-key')
+
+        # embed_query must use retrieval.query
+        mock_post.return_value = _mock_response({'data': [{'index': 0, 'embedding': [0.5, 0.5]}]})
+        q_vec = emb.embed_query('return policy')
+        self.assertEqual(q_vec, [0.5, 0.5])
+        self.assertEqual(mock_post.call_args.kwargs['json']['task'], 'retrieval.query')
+

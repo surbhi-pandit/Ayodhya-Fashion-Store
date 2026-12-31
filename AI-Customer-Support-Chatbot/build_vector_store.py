@@ -3,12 +3,16 @@ import re
 import hashlib
 from pathlib import Path
 
+from dotenv import load_dotenv
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_chroma import Chroma
 
 import chromadb
+
+from jina_embeddings import JinaEmbeddings
+
+load_dotenv()
 
 
 # ==========================================
@@ -17,11 +21,13 @@ import chromadb
 
 KNOWLEDGE_DIR = Path("knowledge")
 
-DB_DIR = "./chroma_db_mpnet"
+DB_DIR = "./chroma_db_jina"
 
-COLLECTION_NAME = "ayodhya_fashion_mpnet"
+COLLECTION_NAME = "ayodhya_fashion_jina"
 
-MODEL_NAME = "sentence-transformers/all-mpnet-base-v2"
+MODEL_NAME = "jina-embeddings-v5.1-omni-nano"
+
+DIMENSIONS = int(os.getenv("CHATBOT_EMBEDDING_DIMENSIONS", "768"))
 
 BATCH_SIZE = 20
 
@@ -133,26 +139,23 @@ if not chunks:
 
 
 # ==========================================
-# STEP 6: INITIALIZE HUGGING FACE EMBEDDINGS
+# STEP 6: INITIALIZE JINA EMBEDDINGS
 # ==========================================
 
-print("\nLoading Hugging Face embedding model...")
+jina_api_key = os.getenv("JINA_API_KEY", "").strip()
+if not jina_api_key:
+    raise ValueError("JINA_API_KEY not found! Add it to AI-Customer-Support-Chatbot/.env or root .env.")
 
-embeddings = HuggingFaceEmbeddings(
+print("\nInitializing Jina Embeddings API client...")
 
-    model_name=MODEL_NAME,
-
-    model_kwargs={
-        "device": "cpu"
-    },
-
-    encode_kwargs={
-        "normalize_embeddings": True
-    }
+embeddings = JinaEmbeddings(
+    api_key=jina_api_key,
+    model=MODEL_NAME,
+    dimensions=DIMENSIONS,
+    batch_size=BATCH_SIZE,
 )
 
-
-print("Hugging Face model initialized successfully.")
+print(f"Jina Embeddings initialized successfully ({MODEL_NAME}, {DIMENSIONS} dims).")
 
 
 # ==========================================
@@ -330,6 +333,6 @@ print("RAG VECTOR DATABASE CREATED SUCCESSFULLY!")
 
 print("Embedding Model:", MODEL_NAME)
 
-print("Vector Dimensions: 768")
+print("Vector Dimensions:", DIMENSIONS)
 
 print("========================================")
