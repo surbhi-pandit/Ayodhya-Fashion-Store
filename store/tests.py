@@ -80,9 +80,9 @@ class StorefrontTests(TestCase):
         self.assertEqual(promo_res.status_code, 200)
         promo_payload = promo_res.json()
         self.assertEqual(promo_payload['cart']['discount_amount'], '239.80')
-        # 2398 - 239.80 = 2158.20 (< 5000 free shipping threshold -> ₹249 shipping)
-        self.assertEqual(promo_payload['cart']['shipping_cost'], '249.00')
-        self.assertEqual(promo_payload['cart']['total'], '2407.20')
+        # 2398 - 239.80 = 2158.20 (< 5000 free shipping threshold -> ₹149 shipping)
+        self.assertEqual(promo_payload['cart']['shipping_cost'], '149.00')
+        self.assertEqual(promo_payload['cart']['total'], '2307.20')
 
         # Checkout via Cash on Delivery
         checkout_res = self.client.post(
@@ -102,7 +102,7 @@ class StorefrontTests(TestCase):
         self.assertEqual(checkout_res.status_code, 302)
 
         order = Order.objects.get(email='amol@example.com')
-        self.assertEqual(order.total, Decimal('2407.20'))
+        self.assertEqual(order.total, Decimal('2307.20'))
         self.assertEqual(order.payment_method, Order.PAYMENT_COD)
         self.assertEqual(order.payment_status, Order.PAY_COD_DUE)
         self.assertTrue(order.email_sent)

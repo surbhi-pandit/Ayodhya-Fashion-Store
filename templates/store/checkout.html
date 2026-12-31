@@ -136,7 +136,7 @@
               <div style="display: flex; align-items: center; gap: 8px;">
                 <input type="radio" name="delivery_option" value="{{ val }}" {% if form.delivery_option.value|default:cart.delivery_option == val %}checked{% endif %}>
                 <strong style="font-size: 13px;">{{ label }}</strong>
-              </div>
+            </div>
             </label>
           {% endfor %}
         </div>

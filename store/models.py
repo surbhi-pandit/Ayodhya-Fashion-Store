@@ -570,8 +570,8 @@ class Order(models.Model):
     DELIVERY_STANDARD = 'standard'
     DELIVERY_EXPRESS = 'express'
     DELIVERY_CHOICES = [
-        (DELIVERY_STANDARD, 'Standard Delivery (3–5 Days)'),
-        (DELIVERY_EXPRESS, 'Express Delivery (1–2 Days · ₹149)'),
+        (DELIVERY_STANDARD, 'Standard Delivery (3–5 Days · ₹149)'),
+        (DELIVERY_EXPRESS, 'Express Delivery (1–2 Days · ₹249)'),
     ]
 
     REFUND_NONE = 'none'
