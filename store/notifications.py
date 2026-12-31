@@ -3,6 +3,7 @@ import json
 import logging
 import os
 from pathlib import Path
+import threading
 import urllib.parse
 import urllib.request
 
@@ -152,8 +153,43 @@ def send_order_confirmation_sms(order) -> bool:
     return True
 
 
+def _dispatch_sync(order_id: int) -> None:
+    """Run email & SMS dispatch with a fresh DB fetch (safe for background threads)."""
+    from django.db import close_old_connections
+    from .models import Order
+
+    close_old_connections()
+    try:
+        order = Order.objects.prefetch_related('items').filter(id=order_id).first()
+        if not order:
+            return
+        send_order_confirmation_email(order)
+        send_order_confirmation_sms(order)
+    except Exception:
+        logger.exception('Background order confirmation dispatch failed for order_id=%s', order_id)
+    finally:
+        close_old_connections()
+
+
 def dispatch_order_confirmations(order) -> None:
-    """Send both confirmation email and SMS for a confirmed order."""
+    """Send confirmation email and SMS without ever blocking checkout on slow/blocked SMTP.
+
+    Uses a daemon thread when live SMTP is configured so hosts that block or throttle
+    outbound SMTP (such as Render Free) can never cause a 502 Bad Gateway timeout.
+    """
+    uses_smtp = getattr(settings, 'EMAIL_BACKEND', '') == 'django.core.mail.backends.smtp.EmailBackend'
+    async_enabled = os.environ.get('EMAIL_ASYNC', 'true').lower() == 'true'
+
+    if uses_smtp and async_enabled:
+        thread = threading.Thread(
+            target=_dispatch_sync,
+            args=(order.id,),
+            daemon=True,
+            name=f'order-notify-{order.order_number}',
+        )
+        thread.start()
+        return
+
     send_order_confirmation_email(order)
     send_order_confirmation_sms(order)
 
