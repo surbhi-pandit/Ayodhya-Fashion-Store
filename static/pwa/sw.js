@@ -1,7 +1,7 @@
 /* Kova Store Service Worker — Versioned, Security-First Caching */
 'use strict';
 
-const CACHE_VERSION = 'ayodhya-v7';
+const CACHE_VERSION = 'ayodhya-v8';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
 const MAX_IMAGE_CACHE_ENTRIES = 60;
@@ -10,10 +10,10 @@ const OFFLINE_URL = '/static/pwa/offline.html';
 const PRECACHE_ASSETS = [
   OFFLINE_URL,
   '/static/pwa/manifest.json',
-  '/static/pwa/pwa.css',
+  '/static/pwa/pwa.min.css',
   '/static/pwa/pwa.js',
-  '/static/store/css/styles.css',
-  '/static/store/css/support-chat.css',
+  '/static/store/css/styles.min.css',
+  '/static/store/css/support-chat.min.css',
   '/static/store/js/app.js',
   '/static/store/js/support-chat.js',
   '/static/pwa/icons/icon-192.png',

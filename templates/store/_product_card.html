@@ -2,7 +2,7 @@
 <article class="product-card">
   <div class="product-media">
     <a href="{{ product.get_absolute_url }}">
-      <img src="{{ product.thumbnail_url }}" alt="{{ product.name }}" loading="lazy">
+      <img src="{{ product.thumbnail_url }}" alt="{{ product.name }}" loading="lazy" decoding="async">
     </a>
     {% if product.is_offer_live %}
       <span class="product-badge" style="background: #18181b; color: #e6a88c; border-color: #18181b;">Limited Offer</span>

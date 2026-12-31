@@ -109,8 +109,8 @@ def get_related_ai_recommendations(product: Product, limit: int = 4) -> list[dic
     """Recommend products using TF-IDF similarity, co-purchase graph, and category synergy."""
     candidates = list(
         Product.objects.filter(is_active=True, stock__gt=0)
-        .select_related('category')
-        .annotate(avg_rating=Avg('reviews__rating'), review_cnt=Count('reviews'))
+        .select_related('category', 'brand', 'seller')
+        .annotate(avg_rating=Avg('reviews__rating'), rev_count=Count('reviews'))
     )
     if len(candidates) <= 1:
         return []
@@ -162,8 +162,12 @@ def get_personalized_recommendations(request, cart_product_ids: list[int] | None
 
     candidates = list(
         Product.objects.filter(is_active=True, stock__gt=0)
-        .select_related('category')
-        .annotate(avg_rating=Avg('reviews__rating'), order_cnt=Count('order_items'))
+        .select_related('category', 'brand', 'seller')
+        .annotate(
+            avg_rating=Avg('reviews__rating'),
+            rev_count=Count('reviews', distinct=True),
+            order_cnt=Count('order_items', distinct=True),
+        )
     )
     if not candidates:
         return []
@@ -227,12 +231,13 @@ def get_cart_companion_recommendations(cart_product_ids: list[int], amount_to_fr
     candidates = list(
         Product.objects.filter(is_active=True, stock__gt=0)
         .exclude(id__in=cart_product_ids)
-        .select_related('category')
+        .select_related('category', 'brand', 'seller')
+        .annotate(avg_rating=Avg('reviews__rating'), rev_count=Count('reviews'))
     )
     if not candidates:
         return []
 
-    all_products = list(Product.objects.filter(is_active=True).select_related('category'))
+    all_products = list(Product.objects.filter(is_active=True).select_related('category', 'brand'))
     vectors = _compute_tfidf_vectors(all_products)
     co_counts = _co_purchased_counts(cart_product_ids)
     max_co = max(co_counts.values(), default=1)
@@ -286,11 +291,11 @@ def ai_intent_recommend(prompt: str, category_slug: str = '', limit: int = 6) ->
     for tok in tokens:
         expanded.update(INTENT_SYNONYMS.get(tok, []))
 
-    qs = Product.objects.filter(is_active=True, stock__gt=0).select_related('category')
+    qs = Product.objects.filter(is_active=True, stock__gt=0).select_related('category', 'brand', 'seller')
     if category_slug:
         qs = qs.filter(category__slug=category_slug)
 
-    products = list(qs.annotate(avg_rating=Avg('reviews__rating')))
+    products = list(qs.annotate(avg_rating=Avg('reviews__rating'), rev_count=Count('reviews')))
     if not products:
         return {'results': [], 'max_budget': max_budget, 'expanded_terms': sorted(expanded)}
 

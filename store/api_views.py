@@ -100,7 +100,11 @@ def api_products(request):
     }
     qs = qs.order_by(*sort_map.get(sort, sort_map['popularity']))
 
-    paginator = Paginator(qs, min(40, int(request.GET.get('page_size', 16) or 16)))
+    try:
+        page_size = max(1, min(40, int(request.GET.get('page_size', 16) or 16)))
+    except ValueError:
+        page_size = 16
+    paginator = Paginator(qs, page_size)
     page_obj = paginator.get_page(request.GET.get('page'))
 
     return JsonResponse({

@@ -170,6 +170,10 @@ class Product(models.Model):
             models.Index(fields=['is_active', 'price']),
             models.Index(fields=['is_active', 'category']),
             models.Index(fields=['is_active', 'brand']),
+            models.Index(fields=['is_active', 'is_featured']),
+            models.Index(fields=['is_active', 'is_trending']),
+            models.Index(fields=['is_active', 'is_bestseller']),
+            models.Index(fields=['is_active', 'is_limited_offer']),
         ]
 
     def __str__(self) -> str:
@@ -199,6 +203,15 @@ class Product(models.Model):
 
     @property
     def average_rating(self) -> float:
+        # Reuse pre-annotated avg_rating when available to prevent N+1 queries
+        if hasattr(self, 'avg_rating'):
+            return round(float(self.avg_rating), 1) if self.avg_rating is not None else 4.5
+        prefetched = getattr(self, '_prefetched_objects_cache', {})
+        if 'reviews' in prefetched:
+            reviews = list(prefetched['reviews'])
+            if not reviews:
+                return 4.5
+            return round(sum(r.rating for r in reviews) / len(reviews), 1)
         reviews = list(self.reviews.all())
         if not reviews:
             return 4.5
@@ -206,6 +219,14 @@ class Product(models.Model):
 
     @property
     def review_count(self) -> int:
+        # Reuse pre-annotated rev_count/review_cnt when available to prevent N+1 queries
+        if hasattr(self, 'rev_count'):
+            return int(self.rev_count or 0)
+        if hasattr(self, 'review_cnt'):
+            return int(self.review_cnt or 0)
+        prefetched = getattr(self, '_prefetched_objects_cache', {})
+        if 'reviews' in prefetched:
+            return len(prefetched['reviews'])
         return self.reviews.count()
 
     @property
@@ -364,6 +385,9 @@ class Review(models.Model):
 
     class Meta:
         ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['product', 'is_approved']),
+        ]
 
     def __str__(self) -> str:
         return f"{self.author_name} — {self.product.name} ({self.rating}/5)"
@@ -655,6 +679,10 @@ class Order(models.Model):
 
     class Meta:
         ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['user', 'created_at']),
+            models.Index(fields=['status', 'created_at']),
+        ]
 
     def save(self, *args, **kwargs):
         if not self.order_number:

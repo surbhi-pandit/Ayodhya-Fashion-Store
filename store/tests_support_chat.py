@@ -261,3 +261,30 @@ class LLMAIFinderTests(TestCase):
         self.assertEqual(ajax.status_code, 200)
         self.assertEqual(ajax.json()['engine'], 'local_fallback')
 
+    @patch('store.support_chat_rag._ensure_rag_initialized')
+    def test_rag_cache_reuses_standalone_answer_but_preserves_followups(self, mock_init):
+        support_chat_rag.clear_rag_caches()
+        fake_doc = MagicMock()
+        fake_doc.metadata = {'source': '04_Return_Policy.pdf', 'page': 1}
+        fake_doc.page_content = 'Returns are accepted within 7 days.'
+        fake_retriever = MagicMock()
+        fake_retriever.invoke.return_value = [fake_doc]
+        fake_resp = MagicMock()
+        fake_resp.output_text = 'Returns are accepted within 7 days of delivery.'
+        fake_client = MagicMock()
+        fake_client.interactions.create.return_value = fake_resp
+        mock_init.return_value = (fake_client, MagicMock(), fake_retriever)
+
+        a1 = support_chat_rag.ask_rag('What is your return policy?', chat_history=[])
+        a2 = support_chat_rag.ask_rag('  what is   your return policy? ', chat_history=[])
+        self.assertEqual(a1, a2)
+        self.assertEqual(fake_client.interactions.create.call_count, 1)
+
+        # Follow-up with history must bypass cache and use conversation context
+        support_chat_rag.ask_rag(
+            'What about damaged items?',
+            chat_history=[{'role': 'user', 'content': 'return policy'}, {'role': 'assistant', 'content': a1}],
+        )
+        self.assertGreater(fake_client.interactions.create.call_count, 1)
+        support_chat_rag.clear_rag_caches()
+

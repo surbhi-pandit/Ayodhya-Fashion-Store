@@ -1,5 +1,6 @@
 import base64
 import json
+import logging
 import os
 from pathlib import Path
 import urllib.parse
@@ -8,6 +9,8 @@ import urllib.request
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
 from django.utils import timezone
+
+logger = logging.getLogger(__name__)
 
 
 def build_order_sms_text(order) -> str:
@@ -86,6 +89,7 @@ def send_order_confirmation_email(order) -> bool:
         order.save(update_fields=['email_sent', 'email_sent_at'])
         return True
     except Exception:
+        logger.exception('Order confirmation email failed for %s', order.order_number)
         return False
 
 
@@ -188,4 +192,5 @@ def notify_seller_status_change(seller, note: str = '') -> bool:
         msg.send(fail_silently=False)
         return True
     except Exception:
+        logger.exception('Seller status email failed for seller=%s', seller.id)
         return False

@@ -90,18 +90,24 @@ def home(request):
             ),
         )
     )
-    visible_qs = visible_products_queryset().select_related('category', 'brand', 'seller')
-    trending_products = visible_qs.filter(is_trending=True)[:8]
-    deals_products = visible_qs.filter(is_limited_offer=True)[:4]
-    bestseller_products = visible_qs.filter(is_bestseller=True)[:8]
-    featured_products = visible_qs.filter(is_featured=True)[:4]
+    visible_qs = (
+        visible_products_queryset()
+        .select_related('category', 'brand', 'seller')
+        .annotate(avg_rating=Avg('reviews__rating'), rev_count=Count('reviews'))
+    )
+    trending_products = list(visible_qs.filter(is_trending=True)[:8])
+    deals_products = list(visible_qs.filter(is_limited_offer=True)[:4])
+    bestseller_products = list(visible_qs.filter(is_bestseller=True)[:8])
+    featured_products = list(visible_qs.filter(is_featured=True)[:4])
 
     viewed_ids = [int(x) for x in request.session.get('viewed_products', []) if str(x).isdigit()]
     recently_viewed = []
     if viewed_ids:
         prod_map = {
             p.id: p
-            for p in Product.objects.filter(id__in=viewed_ids, is_active=True).select_related('category', 'brand')
+            for p in Product.objects.filter(id__in=viewed_ids, is_active=True)
+            .select_related('category', 'brand')
+            .annotate(avg_rating=Avg('reviews__rating'), rev_count=Count('reviews'))
         }
         recently_viewed = [prod_map[pid] for pid in viewed_ids if pid in prod_map][:4]
 
@@ -264,8 +270,7 @@ def catalog(request):
         except ValueError:
             pass
 
-    total_matching = products.count()
-    page_size = max(1, total_matching) if show_all else 12
+    page_size = max(1, products.count()) if show_all else 12
     paginator = Paginator(products, page_size)
     page_obj = paginator.get_page(request.GET.get('page'))
 

@@ -1,3 +1,4 @@
+from django.core.cache import cache
 from django.utils import timezone
 
 from .cart import Cart
@@ -11,18 +12,33 @@ from .permissions import (
     is_seller,
 )
 
+NAV_CACHE_TTL = 60  # seconds — balances freshness with minimal per-request queries
+
+
+def _get_cached_nav_data():
+    """Cache shared storefront navigation data (categories, featured brands, active offer)."""
+    data = cache.get('store_nav_shared_v1')
+    if data is None:
+        active_offer = (
+            LimitedOffer.objects.filter(is_active=True, ends_at__gt=timezone.now())
+            .order_by('ends_at')
+            .first()
+        )
+        data = {
+            'nav_categories': list(Category.objects.all()),
+            'featured_brands': list(Brand.objects.filter(is_featured=True)[:10]),
+            'active_limited_offer': active_offer,
+        }
+        cache.set('store_nav_shared_v1', data, NAV_CACHE_TTL)
+    return data
+
 
 def cart_context(request):
     """Expose cart, categories, brands, wishlist, limited offer, PIN location, profile & RBAC role globally."""
-    active_offer = (
-        LimitedOffer.objects.filter(is_active=True, ends_at__gt=timezone.now())
-        .order_by('ends_at')
-        .first()
-    )
+    nav_data = _get_cached_nav_data()
     user = getattr(request, 'user', None)
     is_auth = bool(user and user.is_authenticated)
 
-    wishlist_ids = []
     if is_auth:
         wishlist_ids = list(
             WishlistItem.objects.filter(user=user).values_list('product_id', flat=True)
@@ -32,9 +48,9 @@ def cart_context(request):
 
     return {
         'cart': Cart(request),
-        'nav_categories': Category.objects.all(),
-        'featured_brands': Brand.objects.filter(is_featured=True)[:10],
-        'active_limited_offer': active_offer,
+        'nav_categories': nav_data['nav_categories'],
+        'featured_brands': nav_data['featured_brands'],
+        'active_limited_offer': nav_data['active_limited_offer'],
         'customer_profile': get_or_create_profile(user) if is_auth else None,
         'seller_profile': get_seller_profile(user) if is_auth else None,
         'user_role': get_user_role(user) if is_auth else '',

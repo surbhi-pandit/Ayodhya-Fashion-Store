@@ -13,12 +13,15 @@ and unit tests remain fast and lightweight.
 
 from __future__ import annotations
 
+from collections import OrderedDict
+import importlib.util
 import json
 import logging
 import os
 import re
 import sqlite3
 import threading
+import time
 from pathlib import Path
 
 from django.conf import settings
@@ -29,15 +32,53 @@ MAX_HISTORY_MESSAGES = 10  # Last 5 user/assistant exchanges
 DEFAULT_MODEL_NAME = 'sentence-transformers/all-mpnet-base-v2'
 DEFAULT_COLLECTION_NAME = 'ayodhya_fashion_mpnet'
 DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite'
+RAG_CACHE_TTL_SECONDS = 900  # 15 minutes
+RAG_CACHE_MAX_ENTRIES = 128
 
 _init_lock = threading.Lock()
 _db_lock = threading.Lock()
+_cache_lock = threading.Lock()
+_support_cache: OrderedDict[str, tuple[float, str]] = OrderedDict()
+_finder_cache: OrderedDict[str, tuple[float, dict]] = OrderedDict()
 _rag_state: dict = {
     'initialized': False,
     'client': None,
     'vector_store': None,
     'retriever': None,
 }
+
+
+def _cache_get(store: OrderedDict, key: str):
+    now = time.monotonic()
+    with _cache_lock:
+        entry = store.get(key)
+        if not entry:
+            return None
+        ts, val = entry
+        if (now - ts) > RAG_CACHE_TTL_SECONDS:
+            store.pop(key, None)
+            return None
+        store.move_to_end(key)
+        return val
+
+
+def _cache_set(store: OrderedDict, key: str, value) -> None:
+    with _cache_lock:
+        store[key] = (time.monotonic(), value)
+        store.move_to_end(key)
+        while len(store) > RAG_CACHE_MAX_ENTRIES:
+            store.popitem(last=False)
+
+
+def _normalize_cache_key(*parts: str) -> str:
+    return '|'.join(re.sub(r'\s+', ' ', (p or '').strip().lower()) for p in parts)
+
+
+def clear_rag_caches() -> None:
+    """Clear in-memory RAG response caches (useful in tests or after catalog updates)."""
+    with _cache_lock:
+        _support_cache.clear()
+        _finder_cache.clear()
 
 
 class ChatbotUnavailableError(RuntimeError):
@@ -260,8 +301,19 @@ STANDALONE SEARCH QUERY:
 
 
 def ask_rag(question: str, chat_history: list[dict[str, str]] | None = None) -> str:
-    """Answer a customer question using RAG over the existing ChromaDB store + Gemini."""
+    """Answer a customer question using RAG over the existing ChromaDB store + Gemini.
+
+    Caches standalone (first-turn) policy answers to avoid repeated embedding
+    generation and Gemini API calls while preserving full multi-turn memory.
+    """
     chat_history = chat_history or []
+    cache_key = None
+    if not chat_history:
+        cache_key = _normalize_cache_key('support', question)
+        cached = _cache_get(_support_cache, cache_key)
+        if cached is not None:
+            return cached
+
     client, _vector_store, retriever = _ensure_rag_initialized()
     gemini_model = getattr(settings, 'CHATBOT_GEMINI_MODEL', DEFAULT_GEMINI_MODEL)
 
@@ -316,7 +368,10 @@ ANSWER:
         input=prompt,
         store=False,
     )
-    return (response.output_text or '').strip()
+    answer = (response.output_text or '').strip()
+    if cache_key and answer:
+        _cache_set(_support_cache, cache_key, answer)
+    return answer
 
 
 def answer_for_session(session_id: str, question: str) -> str:
@@ -335,6 +390,14 @@ def check_health() -> dict:
     db_dir = _resolve_vector_db_dir()
     vector_db_exists = db_dir.is_dir()
 
+    deps_missing = []
+    for mod in ('google.genai', 'chromadb', 'langchain_chroma', 'langchain_huggingface', 'sentence_transformers'):
+        try:
+            if importlib.util.find_spec(mod) is None:
+                deps_missing.append(mod)
+        except (ImportError, ModuleNotFoundError):
+            deps_missing.append(mod)
+
     if _rag_state['initialized'] and _rag_state['vector_store'] is not None:
         return {
             'status': 'healthy',
@@ -342,14 +405,17 @@ def check_health() -> dict:
             'vector_database': 'connected',
             'stored_chunks': _rag_state['vector_store']._collection.count(),
             'conversation_memory': 'sqlite',
+            'dependencies_installed': True,
         }
 
-    ok = api_key_ready and vector_db_exists
+    ok = api_key_ready and vector_db_exists and not deps_missing
     return {
         'status': 'ready' if ok else 'unconfigured',
         'mode': 'embedded',
         'api_key_configured': api_key_ready,
         'vector_database': 'found' if vector_db_exists else 'missing',
+        'dependencies_installed': not deps_missing,
+        'missing_dependencies': deps_missing,
         'conversation_memory': 'sqlite',
     }
 
@@ -399,6 +465,11 @@ def recommend_products_with_llm_rag(prompt: str, category_slug: str = '', limit:
             'engine': 'llm_rag',
         }
 
+    cache_key = _normalize_cache_key('finder', clean_prompt, category_slug, str(limit))
+    cached = _cache_get(_finder_cache, cache_key)
+    if cached is not None:
+        return cached
+
     client, vector_store, _retriever = _ensure_rag_initialized()
     gemini_model = getattr(settings, 'CHATBOT_GEMINI_MODEL', DEFAULT_GEMINI_MODEL)
 
@@ -414,16 +485,16 @@ def recommend_products_with_llm_rag(prompt: str, category_slug: str = '', limit:
         except ValueError:
             max_budget = None
 
-    # Retrieve semantic chunks from the Product Catalog PDF in ChromaDB
-    catalog_docs = vector_store.similarity_search(clean_prompt, k=12)
+    # Retrieve semantic chunks from the Product Catalog PDF in ChromaDB (trimmed for token efficiency)
+    catalog_docs = vector_store.similarity_search(clean_prompt, k=8)
     catalog_chunks = [
         d for d in catalog_docs
         if 'catalog' in str(d.metadata.get('source', '')).lower()
-    ] or catalog_docs[:6]
+    ] or catalog_docs[:5]
 
     rag_context = '\n\n'.join(
-        f"[Catalog Excerpt {idx + 1} | Page {doc.metadata.get('page', '?')}]\n{doc.page_content[:900]}"
-        for idx, doc in enumerate(catalog_chunks[:8])
+        f"[Excerpt {idx + 1} | p.{doc.metadata.get('page', '?')}]\n{doc.page_content[:650]}"
+        for idx, doc in enumerate(catalog_chunks[:6])
     )
 
     # Supply live active, in-stock SKUs so LLM recommendations always map to real purchasable items
@@ -445,8 +516,8 @@ def recommend_products_with_llm_rag(prompt: str, category_slug: str = '', limit:
 
     sku_map = {p.sku.upper(): p for p in live_products}
     catalog_index_lines = [
-        f"{p.sku} | {p.name} | {p.category.name} | {p.brand.name if p.brand else '-'} | Rs.{p.price:.0f}"
-        for p in live_products[:120]
+        f"{p.sku}|{p.name}|{p.category.name}|Rs.{p.price:.0f}"
+        for p in live_products[:100]
     ]
     catalog_index = '\n'.join(catalog_index_lines)
 
@@ -523,10 +594,13 @@ JSON RESPONSE:
             break
 
     ai_summary = str(parsed.get('summary') or '').strip()[:320]
-    return {
+    result_payload = {
         'results': results,
         'max_budget': max_budget,
         'expanded_terms': [],
         'ai_summary': ai_summary,
         'engine': 'llm_rag',
     }
+    if results:
+        _cache_set(_finder_cache, cache_key, result_payload)
+    return result_payload
