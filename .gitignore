@@ -19,6 +19,5 @@ sent_notifications/
 AI-Customer-Support-Chatbot/chroma_db_mpnet/
 AI-Customer-Support-Chatbot/chat_history.db
 
-# Downloaded media & generated reports
-media/
+# Generated reports (keep media/products/ committed so catalog photos work on Render)
 reports/
