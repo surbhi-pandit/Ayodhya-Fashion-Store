@@ -54,9 +54,36 @@ class StorefrontTests(TestCase):
             self.assertEqual(q_res.status_code, 200)
             self.assertContains(q_res, expected_name)
 
+    def test_guest_checkout_redirects_to_login(self):
+        product = Product.objects.get(slug='kuro-stoneware-carafe')
+        self.client.post(reverse('store:cart_add', args=[product.id]), {'quantity': 1})
+
+        get_res = self.client.get(reverse('store:checkout'))
+        self.assertRedirects(get_res, f"{reverse('store:login')}?next={reverse('store:checkout')}")
+
+        post_res = self.client.post(
+            reverse('store:checkout'),
+            {
+                'full_name': 'Guest User',
+                'email': 'guest@example.com',
+                'phone': '+91 98200 12345',
+                'address_line': '100 Studio Lane',
+                'city': 'Mumbai',
+                'postal_code': '400001',
+                'country': 'India',
+                'payment_method': Order.PAYMENT_COD,
+            },
+        )
+        self.assertRedirects(post_res, f"{reverse('store:login')}?next={reverse('store:checkout')}")
+        self.assertFalse(Order.objects.filter(email='guest@example.com').exists())
+
     def test_cart_add_promo_and_checkout_flow(self):
+        shopper = User.objects.create_user(username='amol_buyer', email='amol@example.com', password='Password!123')
+        self.client.force_login(shopper)
         product = Product.objects.get(slug='kuro-stoneware-carafe')
         initial_stock = product.stock
+        variant = product.variants.first()
+        initial_variant_stock = variant.stock if variant else None
 
         # AJAX add to cart
         add_res = self.client.post(
@@ -112,6 +139,9 @@ class StorefrontTests(TestCase):
 
         product.refresh_from_db()
         self.assertEqual(product.stock, initial_stock - 2)
+        if variant:
+            variant.refresh_from_db()
+            self.assertLessEqual(variant.stock, product.stock)
 
         # Confirm success & detail pages load with unique per-order animation
         success_res = self.client.get(reverse('store:order_success', args=[order.order_number]))
@@ -126,6 +156,8 @@ class StorefrontTests(TestCase):
         self.assertEqual(detail_res.status_code, 200)
 
     def test_card_payment_checkout_and_notifications(self):
+        shopper = User.objects.create_user(username='priya_buyer', email='priya@example.com', password='Password!123')
+        self.client.force_login(shopper)
         product = Product.objects.get(slug='solis-brushed-brass-lamp')
         self.client.post(reverse('store:cart_add', args=[product.id]), {'quantity': 1})
 
@@ -158,6 +190,8 @@ class StorefrontTests(TestCase):
         self.assertContains(card_success, 'mode-anim-card')
 
     def test_upi_15min_activation_confirmation_and_expiry_redirect(self):
+        shopper = User.objects.create_user(username='rohan_buyer', email='rohan@example.com', password='Password!123')
+        self.client.force_login(shopper)
         product = Product.objects.get(slug='dieter-analog-desk-clock')
         initial_stock = product.stock
         self.client.post(reverse('store:cart_add', args=[product.id]), {'quantity': 1})

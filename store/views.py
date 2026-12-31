@@ -759,6 +759,20 @@ def _build_upi_qr_svg(payload: str) -> str:
     )
 
 
+def _decrement_stock(product: Product, requested_qty: int) -> int:
+    """Atomically decrement product stock (and cap variant stock in sync) inside a transaction."""
+    locked_product = Product.objects.select_for_update().get(id=product.id)
+    qty = min(int(requested_qty), max(locked_product.stock, 0))
+    if qty <= 0:
+        return 0
+    new_stock = locked_product.stock - qty
+    Product.objects.filter(id=locked_product.id).update(stock=F('stock') - qty)
+    # Keep ProductVariant.stock from staying higher than remaining Product.stock
+    locked_product.variants.filter(stock__gt=new_stock).update(stock=new_stock)
+    return qty
+
+
+@login_required(login_url='store:login')
 def checkout(request):
     """Multi-method checkout supporting saved addresses, delivery speed, coupons & 5 payment gateways."""
     cart = Cart(request)
@@ -907,19 +921,23 @@ def checkout(request):
 
                 order.save()
 
+                created_items = 0
                 for item in cart:
-                    product = Product.objects.select_for_update().get(id=item['product'].id)
-                    qty = min(item['quantity'], max(product.stock, 0))
+                    qty = _decrement_stock(item['product'], item['quantity'])
                     if qty <= 0:
                         continue
                     OrderItem.objects.create(
                         order=order,
-                        product=product,
-                        product_name=product.name,
-                        unit_price=product.price,
+                        product=item['product'],
+                        product_name=item['product'].name,
+                        unit_price=item['product'].price,
                         quantity=qty,
                     )
-                    Product.objects.filter(id=product.id).update(stock=F('stock') - qty)
+                    created_items += 1
+                if created_items == 0:
+                    order.delete()
+                    messages.error(request, 'Selected items are currently out of stock. Please update your bag.')
+                    return redirect('store:cart_detail')
 
                 PaymentTransaction.objects.create(
                     order=order,
@@ -960,6 +978,7 @@ def checkout(request):
     )
 
 
+@login_required(login_url='store:login')
 def razorpay_sandbox(request, order_number):
     """Test-mode Razorpay Sandbox gateway screen (authorize or simulate failure -> checkout)."""
     order = get_object_or_404(
@@ -994,10 +1013,7 @@ def razorpay_sandbox(request, order_number):
             locked = Order.objects.select_for_update().get(id=order.id)
             for item in locked.items.select_related('product'):
                 if item.product:
-                    product = Product.objects.select_for_update().get(id=item.product.id)
-                    qty = min(item.quantity, max(product.stock, 0))
-                    if qty > 0:
-                        Product.objects.filter(id=product.id).update(stock=F('stock') - qty)
+                    _decrement_stock(item.product, item.quantity)
 
             rzp_id = f"pay_test_{uuid.uuid4().hex[:10]}"
             locked.status = Order.STATUS_CONFIRMED
@@ -1030,6 +1046,7 @@ def razorpay_sandbox(request, order_number):
     )
 
 
+@login_required(login_url='store:login')
 def upi_payment(request, order_number):
     """15-minute active UPI payment gateway screen with countdown and checkout redirect on expiry."""
     order = get_object_or_404(
@@ -1087,10 +1104,7 @@ def upi_payment(request, order_number):
 
                 for item in locked_order.items.select_related('product'):
                     if item.product:
-                        product = Product.objects.select_for_update().get(id=item.product.id)
-                        qty = min(item.quantity, max(product.stock, 0))
-                        if qty > 0:
-                            Product.objects.filter(id=product.id).update(stock=F('stock') - qty)
+                        _decrement_stock(item.product, item.quantity)
 
                 if vpa:
                     locked_order.upi_id = vpa

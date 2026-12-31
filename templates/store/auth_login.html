@@ -8,8 +8,17 @@
     <span class="eyebrow">Account</span>
     <h1 class="display-title" style="font-size: 36px; margin: 8px 0 20px;">Sign in to Ayodhya Fashion</h1>
 
+    {% if request.GET.next == '/checkout/' or request.POST.next == '/checkout/' %}
+      <div class="flash-msg info" style="margin-bottom: 16px;">Please sign in to place your order. Your cart items are safely saved.</div>
+    {% endif %}
+
     <form method="post" style="display: grid; gap: 14px;">
       {% csrf_token %}
+      {% if request.GET.next %}
+        <input type="hidden" name="next" value="{{ request.GET.next }}">
+      {% elif request.POST.next %}
+        <input type="hidden" name="next" value="{{ request.POST.next }}">
+      {% endif %}
       {% if form.non_field_errors %}
         <div class="flash-msg error">{{ form.non_field_errors|join:", " }}</div>
       {% endif %}
